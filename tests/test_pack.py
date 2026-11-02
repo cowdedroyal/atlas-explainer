@@ -8,7 +8,7 @@ import pytest
 
 from atlas_explainer import pack
 from atlas_explainer.cli import main
-from atlas_explainer.pack import CSP, MAX_KIT_BYTES, kit_bytes, lint_card, pack_card, pack_html
+from atlas_explainer.pack import MAX_KIT_BYTES, kit_bytes, lint_card, pack_card, pack_html
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 GOOD = EXAMPLES / "order-cleaning-pipeline"
@@ -36,7 +36,7 @@ def test_pack_inlines_kit_and_adds_csp(card, tmp_path):
     meta = pack_card(card, tmp_path / "out")
     html = (tmp_path / "out" / "index.html").read_text("utf-8")
     assert "atlas-kit:" not in html
-    assert CSP in html
+    assert 'http-equiv="Content-Security-Policy"' in html and "script-src 'sha256-" in html
     assert "atlas:height" in html and "--ex-accent" in html
     assert '<html lang="zh">' in html
     assert meta["id"] == "order-cleaning-pipeline"
