@@ -1,9 +1,11 @@
 """Untrusted baked assets must be checked without installing the authoring extras."""
 import json
+from pathlib import Path
 
 import pytest
 import yaml
 
+from atlas_explainer.media import stale
 from atlas_explainer.pack import inline_media, lint_card, load_media, pack_card, pack_html
 
 
@@ -100,3 +102,35 @@ def test_media_provenance_is_required(tmp_path, kind, source, expected):
     page = d / "index.html"
     page.write_text(page.read_text("utf-8").replace('source="illustrative"', source), "utf-8")
     assert any(expected in e for e in lint_card(d))
+
+
+@pytest.mark.parametrize("key", [
+    "//attacker.example/share/x.yaml",
+    r"\\attacker.example\share\x.yaml",
+    "../outside.yaml",
+    "media/../../outside.yaml",
+    "/etc/passwd",
+    "C:/Windows/x.yaml",
+    r"media\x.yaml",
+    "",
+])
+def test_stale_rejects_network_and_escaping_source_keys(tmp_path, key):
+    d = card(tmp_path)
+    m = anim(d, sources={key: "0"})
+    assert stale(d, m) == [f"invalid source path: {key}"]
+
+
+def test_stale_checks_source_keys_before_touching_the_filesystem(tmp_path, monkeypatch):
+    d = card(tmp_path)
+    m = anim(d, sources={"//attacker.example/share/x.yaml": "0"})
+
+    def refuse(self):
+        raise AssertionError("resolved an untrusted source key")
+
+    monkeypatch.setattr(Path, "resolve", refuse)
+    assert stale(d, m) == ["invalid source path: //attacker.example/share/x.yaml"]
+
+
+def test_stale_tolerates_malformed_sources(tmp_path):
+    d = card(tmp_path)
+    assert stale(d, anim(d, sources=[])) == ["invalid sources"]
