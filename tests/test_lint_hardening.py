@@ -119,8 +119,7 @@ def test_non_canonical_or_external_script_fails_lint(card, script):
     assert lint_card(card)
 
 
-@pytest.mark.parametrize("link", [
-    "<link rel='stylesheet' href=\"atlas-kit:1.css\">",
+@pytest.mark.parametrize("link", [  # quoting is free (see test_pack); order and extra attributes are not
     '<link href="atlas-kit:1.css" rel="stylesheet">',
     '<link rel="stylesheet" href="atlas-kit:1.css" media="screen">',
 ])

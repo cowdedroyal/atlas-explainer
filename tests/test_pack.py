@@ -42,6 +42,19 @@ def test_pack_inlines_kit_and_adds_csp(card, tmp_path):
     assert meta["id"] == "order-cleaning-pipeline"
 
 
+@pytest.mark.parametrize("css, js", [
+    ("<link rel='stylesheet' href='atlas-kit:1.css'>", "<script src='atlas-kit:1.js'></script>"),
+    ("<link rel=stylesheet href=atlas-kit:1.css />", "<script src=atlas-kit:1.js ></script>"),
+])
+def test_placeholders_may_be_quoted_either_way(card, tmp_path, css, js):
+    edit(card, pack.CANONICAL_CSS, css)
+    edit(card, pack.CANONICAL_JS + "</script>", js)
+    assert lint_card(card) == []
+    pack_card(card, tmp_path / "out")
+    html = (tmp_path / "out" / "index.html").read_text("utf-8")
+    assert "atlas-kit:" not in html and "atlas:height" in html
+
+
 @pytest.mark.parametrize("old,new,needle", [
     ('<ex-table source="illustrative"', "<ex-table", "needs source"),
     ('<ex-table source="illustrative"', '<ex-table source="real"', "needs origin"),
