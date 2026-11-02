@@ -48,7 +48,7 @@ codeatlas show "{step_at}" --code -r {repo}
 <figure class="stepper" id="c1">
   <input class="st" type="radio" name="c1" id="c1-s1" checked>
   <input class="st" type="radio" name="c1" id="c1-s2">
-  <div class="stage"><svg viewBox="0 0 900 520">…底图 + 每帧 <g class="fr fr1">…</g></svg></div>
+  <div class="stage"><svg class="dia" viewBox="0 0 900 520">…底图 + 每帧 <g class="fr fr1">…</g></svg></div>
   <div class="bar"><div class="ns ns1"><span class="nav off">上一步</span><label class="nav" for="c1-s2">下一步</label></div>…</div>
   <div class="caps"><div class="cap c1"><b>标题</b><span>一句说明</span></div>…</div>
 </figure>
@@ -124,9 +124,9 @@ codeatlas card validate {out_dir}/{card_id} -r {repo}
 
 要求两条都过：qa.mjs 的 ok=true / problemCount=0 / 无 infinite；card validate 的 ok=true、errors 为空。
 
-**体积要盯打包后，不是 raw。** qa.mjs 的 sizeOk 只量 index.html 本身；card validate 会把 atlas-kit 的 css+js 内联进去再判，
-**实测固定 +79,558 字节**（不是模糊的“+50KB”），上限 200,000。所以 raw 必须 ≤ 120,000（留余量按 ≤110,000 做）；
-超了 apply 会被拒，站点构建也会跳过这张卡，tour 里那一步就显示“没有卡”。
+**体积只算你写的内容。** 页面上限 120,000 字节，量的是打包后去掉套件和图表运行时的部分：qa.mjs 的 sizeOk 量 index.html 本身
+（套件还是占位符，几乎等值），card validate 内联 kit 时也不算进页面预算。套件自身另有 90 KB 上限，由 atlas-explainer 的测试守着，
+所以 kit 升级不会把没人改过的卡挤出上限。按 ≤110,000 做留余量；超了 apply 会被拒，站点构建也会跳过这张卡，tour 里那一步就显示“没有卡”。
 瘦身的常规手段：每帧重复的图元提到 <defs> + <use>、密集小图元用 <pattern> 填充（用 path 填充，别用 rect，否则 qa 的 spill 会误报）、
 内联 style 收进 <style> 的 class、path 的 d 压掉空格与小数、图上只留名字和数字。再截一张图，自己看一眼：有没有文字压图、留白够不够、每帧的图是不是真的在变。然后逐帧看一遍文字稿：
 
