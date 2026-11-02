@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from atlas_explainer import pack
 from atlas_explainer.cli import main
-from atlas_explainer.pack import CSP, lint_card, pack_card
+from atlas_explainer.pack import CSP, MAX_KIT_BYTES, kit_bytes, lint_card, pack_card, pack_html
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 GOOD = EXAMPLES / "order-cleaning-pipeline"
@@ -97,9 +98,38 @@ def test_manifest_rejects(card, old, new, needle):
     assert any(needle in p for p in lint_card(card)), lint_card(card)
 
 
+@pytest.mark.parametrize("bad", ["aux", "con", "nul", "prn", "com1", "lpt9", "user-flow\n"])
+def test_windows_device_names_are_not_card_ids(card, bad):
+    text = (card / "card.yaml").read_text("utf-8")
+    text = text.replace("id: order-cleaning-pipeline", f"id: {json.dumps(bad)}")
+    (card / "card.yaml").write_text(text, "utf-8")
+    assert any("does not match" in p for p in lint_card(card)), lint_card(card)
+
+
 def test_size_limit(card):
     edit(card, "<p>每行是一笔订单", "<!--" + "x" * 210_000 + "--><p>每行是一笔订单")
     assert any("limit" in p for p in lint_card(card))
+
+
+def test_kit_stays_within_its_budget():
+    size = kit_bytes()
+    assert size <= MAX_KIT_BYTES, (
+        f"the kit is {size:,} bytes, over the {MAX_KIT_BYTES:,}-byte ceiling. Every card inlines it, so growing the "
+        "kit shrinks the page budget of cards nobody edited; shrink the kit or raise MAX_KIT_BYTES deliberately.")
+
+
+def test_page_budget_leaves_the_kit_out(card):
+    html = (card / "index.html").read_text("utf-8")
+    full = len(pack_html(html, {}, media={}).encode("utf-8"))
+    authored = len(pack_html(html, {}, media={}, kit=False).encode("utf-8"))
+    assert full - authored == kit_bytes()
+
+
+def test_lint_budget_is_not_spent_on_the_kit(card, monkeypatch):
+    html = (card / "index.html").read_text("utf-8")
+    authored = len(pack_html(html, pack.load_manifest(card), media={}, kit=False).encode("utf-8"))
+    monkeypatch.setattr(pack, "MAX_BYTES", authored)   # room for the page itself, none for the ~80 KB kit
+    assert lint_card(card) == []
 
 
 def test_cli_pack_writes_index(card, tmp_path, capsys):

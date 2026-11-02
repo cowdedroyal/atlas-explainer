@@ -1,19 +1,22 @@
 #!/usr/bin/env node
 // Per-frame QA for a step-through explainer card.
-// Usage: node qa.mjs <packed.html> [light|dark] [width] [--max-bytes=N] [--legacy]
+// Usage: node qa.mjs <card/index.html> [light|dark] [width] [--max-bytes=N] [--legacy]
 // Requires Node 22+ (global WebSocket) and a local Chrome/Chromium/Edge. Set CHROME_PATH if needed.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const file = process.argv[2];
-if (!file) { console.error('usage: node qa.mjs <packed.html> [light|dark] [width]'); process.exit(2); }
+const file = process.argv[2] && path.resolve(process.argv[2]);
+if (!file) { console.error('usage: node qa.mjs <card/index.html> [light|dark] [width]'); process.exit(2); }
+if (!fs.existsSync(file)) { console.error('QA_ERROR no such file: ' + file); process.exit(2); }
 const theme = process.argv[3] === 'dark' ? 'dark' : 'light';
 const width = Number(process.argv[4]) || 900;
 const legacy = process.argv.includes('--legacy');
+// The limit is the page the author writes. The inlined kit and the Vega runtime have their own budgets in
+// `card validate`; this measures the card's index.html, where those placeholders are still a few dozen bytes.
 const maxArg = process.argv.find(a => a.startsWith('--max-bytes='));
-const MAX_BYTES = maxArg ? (Number(maxArg.split('=')[1]) || 200000) : 200000;
+const MAX_BYTES = maxArg ? (Number(maxArg.split('=')[1]) || 120000) : 120000;
 
 const candidates = [process.env.CHROME_PATH, process.env.CHROME,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -36,6 +39,42 @@ function send(method, params = {}) {
     ws.send(JSON.stringify({ id, method, params }));
   });
 }
+// Resolve once the target document (not the about:blank it replaced) has loaded and laid out.
+async function waitLoaded(timeout = 15000) {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    try {
+      const r = await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true,
+        expression: `(async () => {
+          if (location.protocol !== 'file:' || document.readyState !== 'complete') return false;
+          if (document.fonts && document.fonts.ready) await document.fonts.ready.catch(() => {});
+          void document.body.offsetWidth;
+          return true;
+        })()` });
+      if (r.result && r.result.value) return true;
+    } catch (e) {}
+    await sleep(50);
+  }
+  return false;
+}
+// Browser profiles stay locked until the process has really exited; rmSync alone leaves them behind.
+function waitExit(p, ms) {
+  return new Promise((resolve) => {
+    if (p.exitCode !== null || p.signalCode) return resolve(true);
+    const t = setTimeout(() => resolve(false), ms);
+    p.once('exit', () => { clearTimeout(t); resolve(true); });
+  });
+}
+async function closeBrowser(p, dir) {
+  try { p.kill(); } catch (e) {}
+  if (!await waitExit(p, 5000)) {
+    try { p.kill(); } catch (e) {}
+    await waitExit(p, 2000);
+  }
+  for (let i = 0; i < 40; i++) {
+    try { fs.rmSync(dir, { recursive: true, force: true }); return; } catch (e) { await sleep(100); }
+  }
+}
 try {
   for (let i = 0; i < 120; i++) {
     try { const r = await fetch('http://127.0.0.1:' + port + '/json/version'); if (r.ok) break; } catch (e) {}
@@ -55,7 +94,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width, height: 1200, deviceScaleFactor: 1, mobile: false });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] });
   await send('Page.navigate', { url: 'file:///' + file.replace(/\\/g, '/') });
-  await sleep(1100);
+  if (!await waitLoaded()) throw new Error('page did not finish loading');
 
   const expr = '(' + function (legacy) {
     const eff = (el) => {
@@ -91,7 +130,8 @@ try {
         const capEl = fig.querySelectorAll('.cap')[idx];
         const capText = capEl ? (capEl.innerText || '').trim() : '';
         if (!capText) problems.push({ k: 'empty_caption' });
-        if (capEl && capEl.getBoundingClientRect().width > fig.clientWidth - 20) problems.push({ k: 'caption-wide' });
+        // .cap is block-level, so its box is figure-wide by design; flag only a caption wider than the figure.
+        if (capEl && capEl.getBoundingClientRect().width > fig.getBoundingClientRect().width + 2) problems.push({ k: 'caption-wide' });
         const capDetailEl = capEl ? capEl.querySelector('span') : null;
         const capDetail = capDetailEl ? (capDetailEl.innerText || '').replace(/\s+/g, ' ').trim() : '';
         const capSents = capDetail.split(/[。！？；]/).map(x => x.trim()).filter(Boolean);
@@ -216,6 +256,7 @@ try {
   data.theme = theme;
   data.width = width;
   data.sizeBytes = fs.statSync(file).size;
+  data.sizeLimit = MAX_BYTES;
   const steps = data.figures.flatMap(f => f.steps || []);
   data.stats = {
     frames: steps.length,
@@ -226,10 +267,13 @@ try {
     framesOver120Chars: steps.filter(s => (s.chars || 0) > 120).length,
   };
   let bad = 0;
-  data.figures.forEach(f => (f.steps || []).forEach(s => { bad += (s.problems || []).length; }));
+  data.figures.forEach(f => {
+    if (f.error) bad++;
+    (f.steps || []).forEach(s => { bad += (s.problems || []).length; });
+  });
   data.problemCount = bad;
   data.sizeOk = data.sizeBytes < MAX_BYTES;
-  data.ok = bad === 0 && data.infinite.length === 0 && data.sizeOk;
+  data.ok = data.stats.frames > 0 && bad === 0 && data.infinite.length === 0 && data.sizeOk;
   console.log(JSON.stringify(data, null, 1));
   process.exitCode = data.ok ? 0 : 1;
 } catch (e) {
@@ -237,7 +281,5 @@ try {
   process.exitCode = 2;
 } finally {
   try { ws && ws.close(); } catch (e) {}
-  proc.kill();
-  await sleep(150);
-  try { fs.rmSync(udd, { recursive: true, force: true }); } catch (e) {}
+  await closeBrowser(proc, udd);
 }

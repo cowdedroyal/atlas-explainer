@@ -83,7 +83,8 @@ The page links the kit through two fixed placeholders and contains no other scri
 Everything else is ordinary HTML (headings, paragraphs, lists, `code`, `pre`, plain tables, inline `style`, `data:image/…`).
 Lint rejects: other scripts or event handlers, network APIs, `iframe`/`object`/`form`/`base`, any URL that leaves the card
 (`http(s):`, protocol-relative, `file:`, `javascript:`), CSS `@import`/external `url()`, tables without a declared source,
-`atlas-media:` names that were never baked or that changed since the bake, and packed cards over 200 KB.
+`atlas-media:` names that were never baked or that changed since the bake, and cards whose authored content exceeds
+120 KB once packed (the kit is budgeted separately).
 
 ## Scenes, charts and animations
 
@@ -123,8 +124,10 @@ interactive charts run Vega through `vega-interpreter` rather than `new Function
 `src/atlas_explainer/media/vendor/` and inlined only into cards that ask for it.
 
 Sizes: a scene is 3–6 KB, a 12-frame sheet 20–120 KB, a static chart 25–60 KB, an interactive chart about 550 KB. The
-page budget stays 200 KB; baked media has its own 2 MB budget. The scene schema and recipes for charts, Motion Canvas
-and Manim are in [skill/explain/references/builder.md](skill/explain/references/builder.md).
+page budget is 120 KB of authored content; the inlined kit is capped at 90 KB and the Vega runtime is charged to the
+media budget, so a kit update cannot push stored cards over the limit. Baked media has its own 2 MB budget. The scene
+schema and recipes for charts, Motion Canvas and Manim are in
+[skill/explain/references/builder.md](skill/explain/references/builder.md).
 
 ## Neural narration
 

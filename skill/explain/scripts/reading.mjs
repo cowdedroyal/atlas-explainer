@@ -5,9 +5,10 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 
-const file = process.argv[2];
+const file = process.argv[2] && path.resolve(process.argv[2]);
 const statsOnly = process.argv.includes('--stats');
 if (!file) { console.error('usage: node reading.mjs <packed.html> [--stats] > reading.md'); process.exit(2); }
+if (!fs.existsSync(file)) { console.error('READING_ERROR no such file: ' + file); process.exit(2); }
 const candidates = [process.env.CHROME_PATH, process.env.CHROME,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -23,6 +24,42 @@ const proc = spawn(chrome, ['--headless=new', '--disable-gpu', '--hide-scrollbar
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 let ws, nextId = 1; const pending = new Map();
 function send(method, params = {}) { return new Promise((resolve, reject) => { const id = nextId++; pending.set(id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params })); }); }
+// Resolve once the target document (not the about:blank it replaced) has loaded and laid out.
+async function waitLoaded(timeout = 15000) {
+  const until = Date.now() + timeout;
+  while (Date.now() < until) {
+    try {
+      const r = await send('Runtime.evaluate', { awaitPromise: true, returnByValue: true,
+        expression: `(async () => {
+          if (location.protocol !== 'file:' || document.readyState !== 'complete') return false;
+          if (document.fonts && document.fonts.ready) await document.fonts.ready.catch(() => {});
+          void document.body.offsetWidth;
+          return true;
+        })()` });
+      if (r.result && r.result.value) return true;
+    } catch (e) {}
+    await sleep(50);
+  }
+  return false;
+}
+// Browser profiles stay locked until the process has really exited; rmSync alone leaves them behind.
+function waitExit(p, ms) {
+  return new Promise((resolve) => {
+    if (p.exitCode !== null || p.signalCode) return resolve(true);
+    const t = setTimeout(() => resolve(false), ms);
+    p.once('exit', () => { clearTimeout(t); resolve(true); });
+  });
+}
+async function closeBrowser(p, dir) {
+  try { p.kill(); } catch (e) {}
+  if (!await waitExit(p, 5000)) {
+    try { p.kill(); } catch (e) {}
+    await waitExit(p, 2000);
+  }
+  for (let i = 0; i < 40; i++) {
+    try { fs.rmSync(dir, { recursive: true, force: true }); return; } catch (e) { await sleep(100); }
+  }
+}
 try {
   for (let i = 0; i < 120; i++) { try { const r = await fetch('http://127.0.0.1:' + port + '/json/version'); if (r.ok) break; } catch (e) {} await sleep(100); }
   const target = await (await fetch('http://127.0.0.1:' + port + '/json/new?about:blank', { method: 'PUT' })).json();
@@ -32,7 +69,7 @@ try {
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width: 900, height: 1200, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: 'file:///' + file.replace(/\\/g, '/') });
-  await sleep(1000);
+  if (!await waitLoaded()) throw new Error('page did not finish loading');
   const expr = '(' + function () {
     const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
     const clen = (s) => [...String(s || '').replace(/\s+/g, '')].length;
@@ -113,5 +150,5 @@ try {
   if (statsOnly) console.log(JSON.stringify(stats));
   else console.log(lines.join('\n'));
 } catch (e) { console.error('READING_ERROR', e.message); process.exitCode = 2; }
-finally { try { ws && ws.close(); } catch (e) {} proc.kill(); await sleep(150); try { fs.rmSync(udd, { recursive: true, force: true }); } catch (e) {} }
+finally { try { ws && ws.close(); } catch (e) {} await closeBrowser(proc, udd); }
 

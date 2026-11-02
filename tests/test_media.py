@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import pytest
 import yaml
 
 from atlas_explainer.cli import main
-from atlas_explainer.media import BakeError, bake_card
+from atlas_explainer.media import BakeError, bake_card, normalize_scene, validate_scene
 from atlas_explainer.pack import lint_card, load_media, pack_card, pack_html
 
 PIL = pytest.importorskip("PIL.Image", reason="the media extra draws the fixture frames")
@@ -248,6 +249,34 @@ def test_chart_data_is_inlined(tmp_path):
     assert "a" in m["svg"]["light"]
 
 
+def test_csv_cells_keep_the_text_they_were_written_with(tmp_path):
+    d = card(tmp_path, CHART)
+    spec(d)
+    (d / "media" / "sales.csv").write_text("k,n\n1.1,3\n1.10,5\n007,2\nNan,4\nInfinity,1\n", "utf-8")
+    bake_card(d)
+    svg = json.loads((d / "media" / "sales.json").read_text("utf-8"))["svg"]["light"]
+    for label in ("1.1", "1.10", "007", "Nan", "Infinity"):
+        assert label in svg
+
+
+def test_inlining_keeps_the_rest_of_the_data_object(tmp_path):
+    d = card(tmp_path, CHART)
+    (d / "media" / "sales.vl.json").write_text(json.dumps({
+        "data": {"url": "items.json", "name": "orders", "format": {"type": "json", "property": "items"}},
+        "mark": "bar",
+        "encoding": {"x": {"field": "k", "type": "nominal"}, "y": {"field": "n", "type": "quantitative"}},
+    }), "utf-8")
+    (d / "media" / "items.json").write_text('{"items": [{"k": "alpha", "n": 3}, {"k": "beta", "n": 7}]}', "utf-8")
+    (d / "media" / "bake.yaml").write_text("chart:\n  sales:\n    interactive: true\n", "utf-8")
+    bake_card(d)
+    m = json.loads((d / "media" / "sales.json").read_text("utf-8"))
+    data = next(s for s in m["vega"]["light"]["data"] if "values" in s)
+    assert data["name"] == "orders"
+    assert data["format"] == {"type": "json", "property": "items"}
+    assert "url" not in data
+    assert "alpha" in m["svg"]["light"] and "beta" in m["svg"]["light"]
+
+
 def test_interactive_chart_ships_the_runtime(tmp_path):
     d = card(tmp_path, '<ex-chart src="atlas-media:sales" source="illustrative" caption="c" interactive></ex-chart>')
     spec(d)
@@ -395,3 +424,200 @@ def test_real_renderer_exports_bake_lint_and_pack(tmp_path):
     assert lint_card(d) == []
     pack_card(d, tmp_path / "out")
     assert "data:image/webp;base64," in (tmp_path / "out/index.html").read_text("utf-8")
+
+# ---- authoring mistakes become BakeError, never a raw traceback ------------
+
+def test_chart_data_outside_the_card_is_refused(tmp_path):
+    d = card(tmp_path, CHART)
+    p = spec(d)
+    (tmp_path / "shared.csv").write_text("k,n\na,3\n", "utf-8")
+    s = json.loads(p.read_text("utf-8"))
+    s["data"]["url"] = "../../shared.csv"
+    p.write_text(json.dumps(s), "utf-8")
+    with pytest.raises(BakeError, match="inside the card"):
+        bake_card(d)
+    assert not (d / "media" / "sales.json").exists()
+
+
+def test_frames_outside_the_card_leave_no_output(tmp_path):
+    d = card(tmp_path)
+    outside = tmp_path / "frames"
+    outside.mkdir()
+    PIL.new("RGBA", (8, 8)).save(outside / "000.png")
+    (d / "media" / "bake.yaml").write_text("anim:\n  flow:\n    frames: ../frames/*.png\n", "utf-8")
+    with pytest.raises(BakeError, match="outside the card"):
+        bake_card(d)
+    assert not (d / "media" / "flow.webp").exists()
+
+
+def test_frames_pattern_must_be_relative(tmp_path):
+    d = card(tmp_path)
+    (d / "media" / "bake.yaml").write_text(
+        f"anim:\n  flow:\n    frames: {tmp_path.as_posix()}/frames/*.png\n", "utf-8")
+    with pytest.raises(BakeError, match="must be relative"):
+        bake_card(d)
+
+
+def test_chart_data_named_like_the_manifest_is_refused(tmp_path):
+    d = card(tmp_path, CHART)
+    p = spec(d)
+    s = json.loads(p.read_text("utf-8"))
+    s["data"]["url"] = "sales.json"
+    p.write_text(json.dumps(s), "utf-8")
+    data = d / "media" / "sales.json"
+    data.write_text('[{"k": "a", "n": 3}]', "utf-8")
+    with pytest.raises(BakeError, match="also the baked output"):
+        bake_card(d)
+    assert json.loads(data.read_text("utf-8")) == [{"k": "a", "n": 3}]
+
+
+SCENE_BASE = {"size": [720, 300],
+              "nodes": [{"id": "a", "kind": "box", "at": [10, 10]},
+                        {"id": "b", "kind": "box", "at": [200, 10]}],
+              "steps": [{"title": "one", "detail": "start"},
+                        {"title": "two", "detail": "next"}]}
+
+
+def test_scene_source_named_like_the_manifest_is_refused(tmp_path):
+    d = card(tmp_path, '<ex-scene src="atlas-media:flow" source="illustrative" caption="c"></ex-scene>')
+    (d / "media" / "flow.json").write_text(json.dumps(SCENE_BASE), "utf-8")
+    (d / "media" / "bake.yaml").write_text("scene:\n  flow:\n    source: flow.json\n", "utf-8")
+    with pytest.raises(BakeError, match="also the baked output"):
+        bake_card(d)
+    assert json.loads((d / "media" / "flow.json").read_text("utf-8")) == SCENE_BASE
+
+
+def test_chart_data_url_built_at_bake_time_is_refused(tmp_path):
+    d = card(tmp_path, CHART)
+    (d / "media" / "sales.vl.json").write_text(json.dumps({
+        "data": {"url": {"signal": "'https://example.test/x.csv'"}}, "mark": "bar"}), "utf-8")
+    with pytest.raises(BakeError, match="built at bake time"):
+        bake_card(d)
+
+
+def test_chart_compiles_without_allowing_external_urls(tmp_path, monkeypatch):
+    import vl_convert
+
+    seen = {}
+    real = vl_convert.vegalite_to_svg
+
+    def capture(spec, **kwargs):
+        seen.update(kwargs)
+        return real(spec, **kwargs)
+
+    monkeypatch.setattr(vl_convert, "vegalite_to_svg", capture)
+    d = card(tmp_path, CHART)
+    spec(d)
+    bake_card(d)
+    assert seen["allowed_base_urls"] == []
+
+
+def test_geojson_crlf_is_normalized_when_hashing(tmp_path):
+    from atlas_explainer.media import _hash
+
+    lf, crlf = tmp_path / "a.geojson", tmp_path / "b.geojson"
+    lf.write_bytes(b'{"type": "FeatureCollection"}\n')
+    crlf.write_bytes(b'{"type": "FeatureCollection"}\r\n')
+    assert _hash(lf) == _hash(crlf)
+
+
+def test_json_data_with_a_bom_is_read(tmp_path):
+    from codecs import BOM_UTF8
+
+    d = card(tmp_path, CHART)
+    p = spec(d)
+    s = json.loads(p.read_text("utf-8"))
+    s["data"]["url"] = "data.json"
+    p.write_text(json.dumps(s), "utf-8")
+    (d / "media" / "data.json").write_bytes(BOM_UTF8 + b'[{"k": "a", "n": 3}]')
+    bake_card(d)
+    assert "a" in json.loads((d / "media" / "sales.json").read_text("utf-8"))["svg"]["light"]
+
+
+def test_invalid_json_data_is_a_bake_error(tmp_path):
+    d = card(tmp_path, CHART)
+    p = spec(d)
+    s = json.loads(p.read_text("utf-8"))
+    s["data"]["url"] = "data.json"
+    p.write_text(json.dumps(s), "utf-8")
+    (d / "media" / "data.json").write_text("[", "utf-8")
+    with pytest.raises(BakeError, match="not valid JSON"):
+        bake_card(d)
+
+
+def test_non_utf8_csv_is_a_bake_error(tmp_path):
+    d = card(tmp_path, CHART)
+    spec(d)
+    (d / "media" / "sales.csv").write_bytes("k,n\n名称,3\n".encode("gbk"))
+    with pytest.raises(BakeError, match="not UTF-8"):
+        bake_card(d)
+
+
+def test_corrupt_frame_is_a_bake_error(tmp_path):
+    d = card(tmp_path)
+    (frames(d, n=1) / "000.png").write_bytes(b"not a png")
+    with pytest.raises(BakeError, match="cannot read image"):
+        bake_card(d)
+
+
+@pytest.mark.parametrize("line,message", [
+    ("fps: fast", "fps must be a number"),
+    ("width: -5", "width must be a positive integer"),
+    ("captions: nope", "captions must be a list"),
+    ("video: 3", "video must be a glob pattern"),
+])
+def test_anim_settings_are_validated(tmp_path, line, message):
+    d = card(tmp_path)
+    frames(d)
+    (d / "media" / "bake.yaml").write_text(f"anim:\n  flow:\n    {line}\n", "utf-8")
+    with pytest.raises(BakeError, match=message):
+        bake_card(d)
+
+
+def test_non_utf8_bake_yaml_is_a_bake_error(tmp_path):
+    d = card(tmp_path)
+    (d / "media" / "bake.yaml").write_bytes("anim:\n  flow:\n    run: echo 测试\n".encode("gbk"))
+    with pytest.raises(BakeError, match="not UTF-8"):
+        bake_card(d)
+
+
+def test_anim_entry_must_be_a_mapping(tmp_path):
+    d = card(tmp_path)
+    (d / "media" / "bake.yaml").write_text("anim:\n  flow: [1, 2]\n", "utf-8")
+    with pytest.raises(BakeError, match="must map settings"):
+        bake_card(d)
+
+
+def _mutated(change):
+    raw = copy.deepcopy(SCENE_BASE)
+    change(raw)
+    return raw
+
+
+@pytest.mark.parametrize("change", [
+    lambda s: s["nodes"][0].__setitem__("kind", ["box"]),
+    lambda s: s["nodes"][0].__setitem__("tone", {"x": 1}),
+    lambda s: s["steps"][1].__setitem__("show", [["a"]]),
+    lambda s: s["steps"][1].__setitem__("focus", [{"a": 1}]),
+    lambda s: s["steps"][1].__setitem__("tone", {"a": ["warn"]}),
+    lambda s: s["steps"][1].__setitem__("detail", 7),
+])
+def test_validate_scene_reports_malformed_values_instead_of_crashing(change):
+    errors = validate_scene(normalize_scene(_mutated(change)))
+    assert isinstance(errors, list) and errors
+
+
+def test_validate_scene_reports_a_raw_malformed_manifest():
+    raw = _mutated(lambda s: s["steps"][1].__setitem__("show", [["a"]]))
+    raw["nodes"][0]["kind"] = ["box"]
+    assert validate_scene(raw)
+
+
+def test_normalize_scene_handles_scalar_sections():
+    assert validate_scene(normalize_scene({"nodes": 3, "edges": "x", "steps": {"a": 1}}))
+
+
+def test_normalize_scene_allows_null_focus():
+    raw = copy.deepcopy(SCENE_BASE)
+    raw["steps"][1]["focus"] = None
+    assert validate_scene(normalize_scene(raw)) == []

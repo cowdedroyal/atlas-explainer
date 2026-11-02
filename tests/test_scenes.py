@@ -140,6 +140,41 @@ def test_pack_carries_the_scene_as_data(tmp_path):
     assert len(html) < 90_000          # the inlined kit dominates a one-page card
 
 
+def test_packed_kit_keeps_scene_input_and_bar_label_guards(tmp_path):
+    """The inlined kit is what readers run: keep the fixes that shipped with it in the pack."""
+    d = card(tmp_path)
+    scene_source(d)
+    bake_card(d)
+    pack_card(d, tmp_path / "out")
+    html = (tmp_path / "out" / "index.html").read_text("utf-8")
+    # Enter/Space on the Prev/dot buttons must activate them, and the cinema owns navigation while screening.
+    assert 'e.target.closest("button, a, input, select")' in html
+    assert "if (!inCinema()) show(current + 1)" in html
+    # Bar text is painted twice: over the track and, clipped to the fill, over the fill.
+    assert ".ex-node.k-bar .ex-label" in html and ".ex-node.k-bar .ex-label.ex-on-fill" in html
+
+
+def test_packed_kit_relabels_runtime_text_and_skips_idle_anim_frames(tmp_path):
+    """The kit builds scene/anim/cinema labels after load: a host language switch must reach all of them, and a
+    playing animation must only redraw when its sprite frame changes."""
+    d = card(tmp_path)
+    scene_source(d)
+    bake_card(d)
+    pack_card(d, tmp_path / "out")
+    html = (tmp_path / "out" / "index.html").read_text("utf-8")
+    # ex-scene joins the badge relabel, and its Next button and fallback hint are rebuilt from t().
+    assert 'querySelectorAll("ex-table, ex-chart, ex-anim, ex-scene")' in html
+    assert "node.__scene.relabel()" in html
+    assert 'next.textContent = t("next")' in html
+    # The screening launch button and the anim scrubber label follow the language too.
+    assert 'querySelector(".ex-cinema-launch")' in html
+    assert 'scrub.getAttribute("aria-label")' in html
+    # Multi-subtag BCP 47 tags such as zh-Hans-CN are accepted.
+    assert "(-[a-z0-9]{2,8})*$" in html
+    # draw() runs on resize and language switches; tick() only asks for it when the frame index changed.
+    assert "if (frame !== before) draw();" in html
+
+
 def test_lint_rejects_an_unbaked_scene(tmp_path):
     d = card(tmp_path)
     assert any("not baked" in p for p in lint_card(d))
