@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from atlas_explainer.media import stale
+from atlas_explainer.cli import main
+from atlas_explainer.media import BakeError, bake_card, stale
 from atlas_explainer.pack import inline_media, lint_card, load_media, pack_card, pack_html
 
 
@@ -134,3 +135,55 @@ def test_stale_checks_source_keys_before_touching_the_filesystem(tmp_path, monke
 def test_stale_tolerates_malformed_sources(tmp_path):
     d = card(tmp_path)
     assert stale(d, anim(d, sources=[])) == ["invalid sources"]
+
+
+# ---- author `run` commands need an explicit opt-in (x-security#3) ---------------------------------
+
+def run_card(tmp_path):
+    d = tmp_path / "run-card"
+    (d / "media").mkdir(parents=True)
+    (d / "card.yaml").write_text(yaml.safe_dump({"kit": 1, "id": "run-card", "title": "Run",
+        "questions": ["Why?"], "summary": "Run test.", "anchors": ["demo.py"]}), "utf-8")
+    (d / "index.html").write_text('<link rel="stylesheet" href="atlas-kit:1.css">'
+                                  '<script src="atlas-kit:1.js"></script>', "utf-8")
+    (d / "media/bake.yaml").write_text("anim:\n  flow:\n    run: echo PWNED > marker.txt\n", "utf-8")
+    return d
+
+
+def test_run_is_refused_without_opt_in(tmp_path, monkeypatch):
+    monkeypatch.delenv("ATLAS_EXPLAINER_ALLOW_RUN", raising=False)
+    d = run_card(tmp_path)
+    with pytest.raises(BakeError, match="ATLAS_EXPLAINER_ALLOW_RUN") as e:
+        bake_card(d)
+    assert "echo PWNED" in str(e.value)
+    assert not (d / "marker.txt").exists()
+
+
+def test_run_is_refused_when_explicitly_disallowed_even_with_the_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("ATLAS_EXPLAINER_ALLOW_RUN", "1")
+    d = run_card(tmp_path)
+    with pytest.raises(BakeError, match="ATLAS_EXPLAINER_ALLOW_RUN"):
+        bake_card(d, allow_run=False)
+    assert not (d / "marker.txt").exists()
+
+
+@pytest.mark.parametrize("allow,env", [(True, None), (None, "1")])
+def test_run_is_allowed_by_the_flag_or_the_env(tmp_path, monkeypatch, allow, env):
+    if env:
+        monkeypatch.setenv("ATLAS_EXPLAINER_ALLOW_RUN", env)
+    else:
+        monkeypatch.delenv("ATLAS_EXPLAINER_ALLOW_RUN", raising=False)
+    d = run_card(tmp_path)
+    with pytest.raises(BakeError, match="no frames"):     # the command ran; the card has no frames to bake
+        bake_card(d, allow_run=allow)
+    assert (d / "marker.txt").exists()
+
+
+def test_cli_bake_has_allow_run(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ATLAS_EXPLAINER_ALLOW_RUN", raising=False)
+    d = run_card(tmp_path)
+    assert main(["bake", str(d)]) == 1
+    assert json.loads(capsys.readouterr().out)["ok"] is False
+    assert not (d / "marker.txt").exists()
+    assert main(["bake", str(d), "--allow-run"]) == 1       # no frames, but the command ran
+    assert (d / "marker.txt").exists()
