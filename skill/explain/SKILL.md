@@ -111,4 +111,5 @@ reviewer 很容易越提越多，builder 会一直改。必须设停：
 - [references/builder.md](references/builder.md)：制卡子代理的完整提示词（预算无上限、一帧一点、不套模板）。
 - [references/reviewer.md](references/reviewer.md)：新人审查提示词与循环。
 - **scripts/qa.mjs**：逐帧几何/可读性检查。
+- **bake 的 `run` 命令**：卡片可以在 `media/bake.yaml` 里声明渲染命令，那是作者可控的 shell 代码；`atlas-explainer bake` 默认不执行，必须显式 `--allow-run`（或 `ATLAS_EXPLAINER_ALLOW_RUN=1`）。只对自己信任的卡片开。
 - **scripts/reading.mjs**：把卡导出成文字稿，给 reviewer 读。

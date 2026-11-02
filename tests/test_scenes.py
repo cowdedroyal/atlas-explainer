@@ -175,6 +175,17 @@ def test_packed_kit_relabels_runtime_text_and_skips_idle_anim_frames(tmp_path):
     assert "if (frame !== before) draw();" in html
 
 
+def test_packed_kit_forwards_escape_outside_cinema(tmp_path):
+    """Key events inside the sandboxed card never reach the viewer, so the kit posts the close message itself."""
+    d = card(tmp_path)
+    scene_source(d)
+    bake_card(d)
+    pack_card(d, tmp_path / "out")
+    html = (tmp_path / "out" / "index.html").read_text("utf-8")
+    assert 'post({ type: "atlas:close" })' in html
+    assert '!document.body.classList.contains("ex-cinema-on")' in html
+
+
 def test_lint_rejects_an_unbaked_scene(tmp_path):
     d = card(tmp_path)
     assert any("not baked" in p for p in lint_card(d))

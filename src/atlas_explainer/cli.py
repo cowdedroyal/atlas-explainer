@@ -20,6 +20,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("path", nargs="+", type=Path)
     p.add_argument("--only", action="append", metavar="NAME",
                    help="bake just this asset (repeatable); the default is every asset the card declares")
+    p.add_argument("--allow-run", action="store_true",
+                   help="run each card's media/bake.yaml `run` command (author-controlled shell code)")
     p = sub.add_parser("pack", help="lint, then write self-contained cards (kit, media and CSP inlined)")
     p.add_argument("path", nargs="+", type=Path)
     p.add_argument("-o", "--out", type=Path, required=True, help="output directory; one subdirectory per card, plus index.json")
@@ -30,12 +32,12 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"ok": False, "error": "no card.yaml found"}))
         return 1
     if args.cmd == "bake":
-        return _bake(dirs, args.only)
+        return _bake(dirs, args.only, args.allow_run)
     if args.cmd == "lint":
         report = {d.name: lint_card(d) for d in dirs}
         ok = not any(report.values())
         print(json.dumps({"ok": ok, "cards": len(dirs), "problems": {k: v for k, v in report.items() if v}},
-                         ensure_ascii=False, indent=2))
+                         indent=2))
         return 0 if ok else 1
     index, problems = [], {}
     for d in dirs:
@@ -48,20 +50,21 @@ def main(argv: list[str] | None = None) -> int:
         except (ValueError, OSError) as e:
             problems[d.name] = [str(e)]
     if problems:
-        print(json.dumps({"ok": False, "problems": problems}, ensure_ascii=False, indent=2))
+        print(json.dumps({"ok": False, "problems": problems}, indent=2))
         return 1
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({"ok": True, "packed": [c["id"] for c in index], "out": str(args.out)}, ensure_ascii=False))
+    print(json.dumps({"ok": True, "packed": [c["id"] for c in index], "out": str(args.out)}))
     return 0
 
 
-def _bake(dirs: list[Path], only: list[str] | None) -> int:
+def _bake(dirs: list[Path], only: list[str] | None, allow_run: bool = False) -> int:
     """Bake each card; `--only` narrows the work so one slow render does not redo the rest."""
     ok, report = True, {}
     for d in dirs:
         try:
-            result = bake_card(d, only=set(only) if only else None)
+            result = bake_card(d, only=set(only) if only else None,
+                               allow_run=True if allow_run else None)
         except BakeError as e:
             ok = False
             report[d.name] = {"ok": False, "error": str(e)}
@@ -72,7 +75,7 @@ def _bake(dirs: list[Path], only: list[str] | None) -> int:
                                                     f"{', '.join(bake_names(d)) or 'nothing'}"}
             continue
         report[d.name] = {"ok": True, "media": result["media"]}
-    print(json.dumps({"ok": ok, "cards": report}, ensure_ascii=False, indent=2))
+    print(json.dumps({"ok": ok, "cards": report}, indent=2))
     return 0 if ok else 1
 
 

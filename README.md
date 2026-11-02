@@ -118,10 +118,14 @@ uv run atlas-explainer bake path/to/card --only flow
 uv run atlas-explainer lint path/to/card            # also: is the baked media current?
 ```
 
+A card may declare a `run` command in `media/bake.yaml` to render its frames. That is author-controlled shell code,
+so `bake` refuses to run it unless you opt in with `--allow-run` (or `ATLAS_EXPLAINER_ALLOW_RUN=1`); do that only for
+a card you trust.
+
 Two details make this safe: the sheet becomes a `data:` URI inside the page (images and canvas only, no `video`), and
-interactive charts run Vega through `vega-interpreter` rather than `new Function`, so the card's CSP keeps
-`script-src 'unsafe-inline'` without `'unsafe-eval'`. The runtime is vendored once in
-`src/atlas_explainer/media/vendor/` and inlined only into cards that ask for it.
+interactive charts run Vega through `vega-interpreter` rather than `new Function`, so the card's CSP needs neither
+`'unsafe-eval'` nor `'unsafe-inline'`: `script-src` lists the hashes of the kit and of the runtime when a chart needs
+it. The runtime is vendored once in `src/atlas_explainer/media/vendor/` and inlined only into cards that ask for it.
 
 Sizes: a scene is 3–6 KB, a 12-frame sheet 20–120 KB, a static chart 25–60 KB, an interactive chart about 550 KB. The
 page budget is 120 KB of authored content; the inlined kit is capped at 90 KB and the Vega runtime is charged to the
@@ -160,7 +164,7 @@ existing Playwright module and `CHROMIUM_EXECUTABLE_PATH` at an existing Chromiu
 ## Host protocol
 
 The viewer runs the packed page in `<iframe sandbox="allow-scripts">` (no `allow-same-origin`); the page's own CSP forbids
-all network access. Messages, all via `postMessage`:
+all network access and allows only the hashes of the scripts pack inlined. Messages, all via `postMessage`:
 
 | Direction | Message |
 |---|---|
