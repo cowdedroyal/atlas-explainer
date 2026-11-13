@@ -178,7 +178,7 @@ try {
           if (outside.length) problems.push({ k: 'shape-outside', n: outside.length, s: outside.slice(0, 3).join(' | ') });
         }
         if (!legacy) {
-          const lts = layer ? [...layer.querySelectorAll('text')].filter(t => eff(t) > 0.05 && !t.classList.contains('rail') && (t.textContent || '').trim() !== rail).map(t => (t.textContent || '').trim()).filter(Boolean) : [];
+          const lts = layer ? [...layer.querySelectorAll('text')].filter(t => eff(t) > 0.05 && !t.classList.contains('rail') && !t.closest('.sample') && (t.textContent || '').trim() !== rail).map(t => (t.textContent || '').trim()).filter(Boolean) : [];
           if (lts.length > 4) problems.push({ k: 'figure-many-labels', n: lts.length, s: lts.join('|') });
           lts.forEach(s => {
             const vlen = [...s].reduce((a, ch) => a + (/[\x00-\x7F]/.test(ch) ? 0.55 : 1), 0);

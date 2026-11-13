@@ -96,18 +96,20 @@ try {
           const r = layer.querySelector('text.rail') || [...layer.querySelectorAll('text.mono')].pop();
           rail = r ? clean(r.textContent) : '';
         }
-        const labels = [];
+        const seenLabels = new Map();
         if (svg) {
           [...svg.querySelectorAll('text')].forEach(t => {
             let o = 1, n = t;
             while (n && n.getAttribute) { const s = getComputedStyle(n); if (s.display === 'none') return; o *= parseFloat(s.opacity || '1'); n = n.parentNode; }
             if (o < 0.5) return;
-            const s = clean(t.textContent);
-            if (s && s !== rail && !labels.includes(s)) labels.push(s);
+            const spans = t.querySelectorAll('tspan');
+            const s = clean(spans.length > 1 ? [...spans].map(x => x.textContent.trim()).filter(Boolean).join(' ') : t.textContent);
+            if (s && s !== rail) seenLabels.set(s, (seenLabels.get(s) || 0) + 1);
           });
         }
+        const labels = [...seenLabels.entries()].flatMap(([s, n]) => Array(n).fill(s));
         const sents = dt.split(/[。！？；]/).map(x => x.trim()).filter(Boolean);
-        steps.push({ k: idx + 1, title: bt, detail: dt, rail, labels: labels.slice(0, 14),
+        steps.push({ k: idx + 1, title: bt, detail: dt, rail, labels: labels.slice(0, 60),
           chars: clen(dt), sentences: sents.length,
           maxSentence: sents.reduce((m, x) => Math.max(m, clen(x)), 0) });
       });
