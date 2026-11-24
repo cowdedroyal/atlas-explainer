@@ -246,3 +246,53 @@ def test_cli_bake_only_scene(tmp_path, capsys):
     scene_source(d)
     assert main(["bake", str(d), "--only", "flow"]) == 0
     assert json.loads(capsys.readouterr().out)["cards"]["demo"]["media"]["flow"]["kind"] == "scene"
+
+
+def test_auto_layout_flow_compare_layers_grid_and_symbolic_moves():
+    for mode, nodes in [
+        ("flow", [{"id": "tok", "kind": "chip", "text": "样本"}, {"id": "s1", "text": "清洗"}, {"id": "s2", "text": "索引"}]),
+        ("compare", [{"id": "a1", "lane": "naive", "text": "全量 Softmax", "sub": "72万类 OOM"},
+                     {"id": "b1", "lane": "design", "text": "Present Codebook", "sub": "只算当前批"}]),
+        ("layers", [{"id": "top", "row": 0, "text": "入口层"}, {"id": "mid1", "row": 1, "text": "核心调度"},
+                    {"id": "mid2", "row": 1, "text": "工具注册"}, {"id": "bot", "row": 2, "text": "模型适配"}]),
+        ("grid", [{"id": "c00", "row": 0, "col": 0, "text": "A"}, {"id": "c01", "row": 0, "col": 1, "text": "B"},
+                  {"id": "c10", "row": 1, "col": 0, "text": "C"}]),
+    ]:
+        scene = normalize_scene({
+            "layout": mode,
+            "nodes": nodes,
+            "steps": [
+                {"title": "第一步", "detail": "痛点是什么", "show": [nodes[0]["id"]]},
+                {"title": "第二步", "detail": "核心解法", "show": [nodes[-1]["id"]],
+                 "move": {nodes[0]["id"]: f"@{nodes[-1]['id']}:above"}},
+            ],
+        })
+        assert validate_scene(scene) == [], (mode, validate_scene(scene))
+        # No two non-label nodes should overlap in initial layout.
+        boxes = [(n["at"][0], n["at"][1], n["at"][0] + n["size"][0], n["at"][1] + n["size"][1])
+                 for n in scene["nodes"] if n["kind"] != "label"]
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                ax0, ay0, ax1, ay1 = boxes[i]
+                bx0, by0, bx1, by1 = boxes[j]
+                assert ax1 <= bx0 or bx1 <= ax0 or ay1 <= by0 or by1 <= ay0, (mode, boxes[i], boxes[j])
+        # Symbolic move resolved to numeric [x, y].
+        moved = scene["steps"][1]["move"][nodes[0]["id"]]
+        assert isinstance(moved, list) and len(moved) == 2 and all(isinstance(v, (int, float)) for v in moved)
+
+
+def test_card_schema_accepts_design_metadata(tmp_path):
+    d = card(tmp_path)
+    scene_source(d)
+    bake_card(d)
+    manifest = {
+        **MANIFEST,
+        "kind": "decision",
+        "context": {
+            "role": "核心调度 · 状态管理",
+            "problem": "直接传全量历史会导致上下文溢出",
+            "tradeoff": "按轮次裁剪并保留工具契约，代价是失去超早期细节",
+        },
+    }
+    (d / "card.yaml").write_text(yaml.safe_dump(manifest, allow_unicode=True), "utf-8")
+    assert lint_card(d) == []

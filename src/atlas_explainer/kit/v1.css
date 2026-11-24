@@ -382,3 +382,32 @@ body.ex-cinema-on { overflow: hidden !important; }
   .ex-cinema-stage .fr { animation: none; }
   .ex-cinema-track i { transition: none; }
 }
+
+/* ---- design-first blocks: <ex-brief>, <ex-tradeoff>, <ex-plumbing> --------- */
+ex-brief {
+  display: grid; gap: .45rem; margin: .85rem 0 1.2rem; padding: .75rem .95rem;
+  border: 1px solid var(--ex-line); border-left: 3px solid var(--ex-accent);
+  border-radius: 6px; background: var(--ex-surface); font-size: .92rem;
+}
+ex-brief > div { display: flex; gap: .55rem; align-items: baseline; }
+ex-brief b { flex: none; min-width: 4.5rem; color: var(--ex-fg); font-weight: 650; }
+ex-tradeoff { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: .9rem 0; }
+ex-alt, ex-pick {
+  display: block; padding: .7rem .85rem; border: 1px solid var(--ex-line); border-radius: 6px;
+  background: var(--ex-surface); font-size: .92rem;
+}
+ex-alt { border-top: 3px solid var(--ex-del); }
+ex-pick { border-top: 3px solid var(--ex-add); }
+ex-alt::before, ex-pick::before {
+  content: attr(label); display: block; margin-bottom: .35rem; font-size: .8rem; font-weight: 650;
+}
+ex-alt::before { color: var(--ex-del); }
+ex-pick::before { color: var(--ex-add); }
+ex-plumbing {
+  display: block; margin: 1rem 0; padding: .65rem .9rem;
+  border: 1px dashed var(--ex-line); border-radius: 6px; color: var(--ex-muted); font-size: .88rem;
+}
+ex-plumbing::before {
+  content: attr(label); display: block; margin-bottom: .25rem; font-weight: 650; color: var(--ex-fg);
+}
+@media (max-width: 640px) { ex-tradeoff { grid-template-columns: 1fr; } }

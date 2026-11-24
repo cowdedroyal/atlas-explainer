@@ -1,184 +1,164 @@
-# 制卡子代理提示词（填空后整段发给 subagent）
+# 制卡指南：声明式 `<ex-scene>` 蓝图卡与决策卡
 
-> 你是这条流程里 **{n} 个并行 builder 之一**，只做这一步：**{step_at}**。
-> 不要看别的卡、不要等别人；预算无上限，不要为了省帧数合并知识点。
+> 核心原则：**模型只负责提炼设计思想、写 30–60 行声明式场景 YAML；排版、坐标、防重叠、暗色模式与全屏放映朗读全部交给引擎。**
 
-## 工作方式（PTC）
+## 一、每张卡的固定 5 幕结构（严格 5–8 帧）
 
-用 **PTC / run_code 模式**：把“读代码、生成、跑 QA”写成程序批量执行，不要一条条手工调用工具。
-每写完一张卡就跑一次 QA，绿了再下一张；不要攒到最后。
+### 类型 1：核心设计决策卡（`kind: decision`，5–8 帧）
 
-## 这一步在流程里的位置
+| 幕 | 帧数 | 讲什么 |
+|---|---|---|
+| **1. 全局定位 + 痛点撞墙** | 1 帧 | 我们在整个系统的哪一块？如果用最朴素的直觉方案，会撞上什么墙（OOM / 耦合 / 延迟 / 不可扩展）？ |
+| **2. 方案对比（Why B over A）** | 1 帧 | 朴素方案 A（红/警告色） vs 本项目设计 B（绿/强调色），一眼看出核心思路差异。 |
+| **3. 核心机制演示（真实样例）** | 2–4 帧 | 用 **1 个具体、来自代码真实字段/结构的极简样例**，演示核心数据或状态如何一步步转换。**屏蔽边界 guard、异常处理和语言语法！** |
+| **4. 代价、边界与扩展点** | 1 帧 | 这个设计接受了什么代价/前提假设？未来要优化或扩展时，瓶颈和抓手在哪里？ |
 
-- 上一步：{prev_step}
-- 这一步：{step_at} — {step_text}
-- 下一步：{next_step}
+### 类型 2：系统设计蓝图卡（`kind: blueprint`，全仓 1 张，4–6 帧）
 
-第一帧接上一步的结论；最后一帧点一句“下一步会看到什么”，不要展开下一步。
+1. **一句话主创定位**（解决什么问题 + 3 个硬约束）
+2. **顶层架构分块**（`layout: layers` 展示 3–5 个核心层次/区域如何分工，4–6 帧逐层点亮全貌与数据流向）
+3. **显式黑盒区（`<ex-plumbing>`）**：列出 3–6 个“Agent 杂活区”，告诉读者不用深究实现
+4. **面试官高频追问（3–5 个 `<ex-qa>`）**：每个问题 2–4 句给出主创级回答，并附上对应的 `atlas://` 节点链接
 
-## 先读代码
+---
 
-~~~bash
-codeatlas show "{step_at}" --code -r {repo}
-~~~
+## 二、声明式 `<ex-scene>` YAML 写法（无需算像素坐标！）
 
-- 以代码为准，不要只信步骤文字；把这一步涉及的调用方、被调方、shape、配置默认值都读到。
-- 把这一步拆成 3–8 个“动作/状态变化”；每个动作一帧，复杂动作再拆。
+在 `<card-dir>/media/scenes/<name>.yaml` 中写入场景，然后运行 `codeatlas card bake <card-dir>`。
 
-## 核心要求（逐条遵守）
+### 支持的 4 种自动布局（`layout`）
 
-1. **每个问题用动画解释**，不靠长文。
-2. **一帧只讲一个很小、很明确的知识点**；复杂点拆小。
-3. **不要自动播放**：radio + label 的 stepper，读者点一步看一步。
-4. **动画要细**：帧数不设上限，20–60 帧很正常；宁可多帧，不要合帧。
-5. **图必须从这一步的真实结构长出来**：形状、流向、分支、计数、残影、对比。
-   **不许套“输入 → 几个框 → 输出”的模板**；连续两张卡结构一样，就是没读代码。
-   **也不许写一个通用生成器批量套所有卡**：每张卡单独设计版式。
-6. **每一帧都要改图**：新增/移动/合并/分裂/变色/计数/显隐，至少改一个图形元素；
-   **不能只移动光圈、只换 caption**。
-7. **文字完整、自然**：先把术语和机制讲清楚，3–5 句也可以；不设句数/字数上限，不要为了短省主语、省为什么。
-8. **图里只放名字、数字和数据样例**（样例块里可以有多行数据，见下节），不放句子；不许文字压字、压框、光圈切字。
-   图不要用抽象色块代替真实数据：三条横线不如一行 `{"n_conn": 2, "labels": [...]}`。
-9. **卡片要好看**：留白、对齐、层级清楚，不要堆。
-10. **不要编数字**：每个数字能指到代码行。
-11. 写完自己以新人视角读一遍，再跑 QA。
+1. **`layout: flow`**：从左到右流水线（每行最多 4 个节点，自动换行；可用 `row: 0|1` 手动分行）。适合数据变形、请求流转。
+2. **`layout: compare`**：上下双泳道对比！节点加 `lane: naive`（上行）或 `lane: design`（下行）。适合讲“为什么选 B 不选 A”。
+3. **`layout: layers`**：自上而下居中分层架构！节点加 `row: 0 | 1 | 2`。适合讲系统总架构、模块边界。
+4. **`layout: grid`**：显式行列网格！节点加 `row: 0..N, col: 0..M`。适合讲矩阵/张量、状态表、多对多映射。
 
-## 最小 stepper 骨架（可以改样式，不要改成自动播放）
+### 节点与移动语法（极简、零重叠）
 
-~~~html
-<figure class="stepper" id="c1">
-  <input class="st" type="radio" name="c1" id="c1-s1" checked>
-  <input class="st" type="radio" name="c1" id="c1-s2">
-  <div class="stage"><svg class="dia" viewBox="0 0 900 520">…底图 + 每帧 <g class="fr fr1">…</g></svg></div>
-  <div class="bar"><div class="ns ns1"><span class="nav off">上一步</span><label class="nav" for="c1-s2">下一步</label></div>…</div>
-  <div class="caps"><div class="cap c1"><b>标题</b><span>一句说明</span></div>…</div>
-</figure>
-<script src="atlas-kit:1.js"></script>
-~~~
+- `kind`: `box`（主节点，默认）| `chip`（移动的数据/样本牌）| `bar`（进度/占比条，`value: 0..1`）| `label`（短标签）
+- `tone`: `default` | `accent`（当前高亮）| `ok`（好的设计/通过）| `warn`（注意/代价）| `del`（朴素方案撞墙/淘汰）| `muted`（弱化/杂活）
+- **符号化移动（无需写 `[x, y]`）**：在 step 的 `move` 里直接写 `"@节点id"`、`"@节点id:above"` 或 `"@节点id:below"`！
+  - 例：`move: {req: "@router:above"}` 会自动把 `req` 移动到 `router` 正上方居中！
+- **文字长度建议**：`text` ≤ 14 个汉字（或 22 英文字符），`sub` ≤ 18 个汉字，确保框内清爽可读；把完整解释放进每步的 `detail`（60–220 字，说人话，先讲为什么再讲机制，放映时会自动朗读）。
 
-~~~css
-.st{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.fr{display:none}
-#c1-s2:checked~.stage .fr2{display:inline}
-#c1-s2:checked~.bar .ns2{display:flex}
-#c1-s2:checked~.caps .c2{display:block}
-~~~
+### 完整 YAML 样例（`media/scenes/decision.yaml`）
 
-尺寸和版式可以按这一步的内容改；但**必须**是“点一下换一帧”，不能有 infinite 动画。
-只允许一次性过渡（例如光圈 0.4s pop）。
+```yaml
+layout: compare
 
-## 讲解文法：先术语，再为什么，再机制
+nodes:
+  # 上行：朴素方案（lane: naive）
+  - {id: n_in,  lane: naive,  text: "全部历史消息", sub: "200 轮对话", tone: muted}
+  - {id: n_llm, lane: naive,  text: "直接塞进 LLM", sub: "Token 爆炸 / 遗忘指令", tone: del}
 
-每遇到一个术语或一个选择，按这三步写（可以跨 2–3 帧）：
+  # 下行：本项目设计（lane: design）
+  - {id: d_in,  lane: design, text: "原始事件流",   sub: "user + tool_result"}
+  - {id: d_cut, lane: design, text: "窗口裁剪器",   sub: "保留系统契约 + 近 N 轮", tone: accent}
+  - {id: d_out, lane: design, text: "紧凑上下文",   sub: "稳定 < 8k tokens", tone: ok}
+  - {id: tok,   lane: design, kind: chip, text: "req #42", sub: "120k tok", tone: accent}
 
-1. **是什么**：一句大白话 + 术语（英文/符号）。
-   例：core dump 是程序崩溃时把内存内容写成的一个文件（core dump）。
-2. **为什么**：在这条流程里为什么需要它、为什么这样选。
-   例：训练进程占几十 GB 内存，崩一次写 core 可能把磁盘撑满。
-3. **怎么做到**：命令/机制；机制里冒出的新术语用“大白话（术语）”指代，不递归展开。
-   例：ulimit -c 0 把 core 文件的大小上限设成 0（ulimit 是 shell 的资源上限开关）。
+edges:
+  - {from: n_in, to: n_llm, label: "O(N) 膨胀", dashed: true}
+  - {from: d_in, to: d_cut}
+  - {from: d_cut, to: d_out, label: "有界窗口"}
 
-规则：
+steps:
+  - title: "1. 痛点：朴素直传为什么会撞墙？"
+    detail: "多轮 Agent 任务会产生大量工具输出，如果每轮都把全量历史原样塞给模型，不仅上下文迅速超限，还会稀释最顶层的系统约束。"
+    show: [n_in, n_llm]
+    focus: [n_in, n_llm]
+  - title: "2. 设计取舍：引入显式上下文裁剪层"
+    detail: "本项目没有把历史管理交给调用方，而是在进入模型前插入独立的裁剪器：永远锚定系统指令与工具定义，只对中间轮次做预算裁剪。"
+    show: [d_in, d_cut, d_out]
+    focus: [d_cut]
+  - title: "3. 真实样本进入：120k token 的长会话"
+    detail: "假设一次调试会话已经累积到 120k token，原始事件流包含系统提示词、5 次工具调用结果和最新提问。"
+    show: [tok]
+    focus: [tok, d_in]
+    move: {tok: "@d_in:above"}
+  - title: "4. 裁剪器按优先级保头保尾"
+    detail: "裁剪器先锁定 system prompt 与最近一轮工具契约，再把早期冗长的工具输出折叠为摘要，避免截断半截 JSON 导致接口报错。"
+    focus: [tok, d_cut]
+    move: {tok: "@d_cut:above"}
+    sub: {tok: "压缩至 6.4k tok"}
+  - title: "5. 交付有界上下文与已知代价"
+    detail: "最终送给模型的上下文稳定在预算内，延迟和成本可控；代价是超早期的原始工具日志不可回溯，若需精查必须重新调用工具。"
+    focus: [tok, d_out]
+    move: {tok: "@d_out:above"}
+    tone: {tok: ok}
+```
 
-- 不许先用后定义。
-- 不许只写“做了什么”，不写“为什么”。
-- 机制里出现新术语，最多用括号给一个指代，不再展开；它是后面的主角就留到那一步。
-- 一段话里出现两个没解释的新词，说明这一帧该拆。
-- **动词要准确**：先看代码是读还是写；“设置/检查/复制/删除/读取”不能混。
-  例：`ulimit -c 0` 是设置上限；`ulimit -c`（不带值）才是读取；`if [ -f ... ]` 才是检查文件存在。
-- **事实行只补充行号/公式，不是把机制挪出 caption 的地方**；caption 要能单独讲清。
+---
 
-反例 / 正例：
+## 三、`card.yaml` 与 `index.html` 规范
 
-| 反例 | 正例（照这个讲） |
-|---|---|
-| “关掉 core dump。程序崩溃时不再写出 core 文件。” | “Core dump（核心转储）是程序崩溃时，操作系统把程序当时的完整内存快照写入磁盘的一个文件。不过在当前项目中训练进程可能几十 GB，多写几次可能会撑满磁盘。为了防止这种情况，ulimit -c 0 指的是把存储上限设成 0。脚本没有先读当前值，直接用 ulimit -c 0 把 core 文件上限设成 0——是设置，不是检查” |
+### `card.yaml`（必须包含 `kind` 和 `context` 全局 GPS）
 
-## 图文互补：图要接住文字接不住的部分
+```yaml
+kit: 1
+id: dec-context-trimming          # 蓝图卡固定用 repo-blueprint，决策卡用 dec-<slug>
+kind: decision                    # blueprint | decision | drilldown
+title: 为什么不直接全量传历史：显式上下文裁剪设计
+questions:
+  - 为什么不把全部对话历史直接传给模型？
+  - 裁剪上下文时如何避免截断半截工具调用？
+summary: 为解决多轮工具输出撑爆上下文的问题，在模型入口前插入按优先级保头保尾的裁剪层，用可预测成本换取丢弃早期原始日志的代价。
+anchors:
+  - src/runtime/context.py#ContextTrimmer
+  - region:core-runtime
+tags: [architecture, decision, context]
+language: zh
+context:
+  role: 核心运行时 · 上下文管理
+  problem: 多轮工具返回体积巨大，全量传历史会触发上下文溢出并稀释系统指令
+  tradeoff: 用显式裁剪层换取成本与延迟可控，代价是超早期原始工具输出需重查
+```
 
-文字和图不是同一句话说两遍，是两种互补的说明：
+### `index.html`（简洁、结构化、无裸 SVG）
 
-- **文字**负责：术语是什么、为什么要有它、这一步做了什么。它受“简洁”约束，复杂术语和数据结构往往讲不透。
-- **图**负责：把文字讲不动的那一块**具体化**。凡是“数据/结构/取值”的知识点，图里直接给**具体例子**，不要用抽象色块代替。
+```html
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>为什么不直接全量传历史：显式上下文裁剪设计</title>
+  <link rel="stylesheet" href="atlas-kit:1.css">
+</head>
+<body>
+  <h1>为什么不直接全量传历史：显式上下文裁剪设计</h1>
 
-判据很简单：**遮住图只看文字，或遮住文字只看图，读者都要能各自往前走一步**。
-如果一帧的图只是“三条蓝色横线”“几个空框”，读者说不出它到底代表什么数据——这一帧的图就没干活。
+  <ex-brief>
+    <div><b>核心痛点</b><span>多轮工具返回体积巨大，全量传历史会触发上下文溢出并稀释系统指令。</span></div>
+    <div><b>设计选择</b><span>在模型调用前引入独立的 <code>ContextTrimmer</code>，锁死系统契约并按预算折叠早期工具输出。</span></div>
+    <div><b>代价边界</b><span>超早期原始日志不可直接回溯；适合长任务执行，不适合逐字审计历史。</span></div>
+  </ex-brief>
 
-### 什么时候必须给具体例子
+  <ex-scene src="atlas-media:decision" source="illustrative"
+            caption="朴素直传 vs 显式裁剪层：一笔 120k token 会话如何被安全压缩到有界窗口。"></ex-scene>
 
-出现下面任一情况，就把这一步的真实数据样本画进图里（来自代码/数据，或由代码构造并标注“示例”）：
+  <ex-tradeoff>
+    <ex-alt label="朴素方案：全量拼接历史">实现最简单，但超过窗口直接报错，且早期噪音严重稀释核心指令。</ex-alt>
+    <ex-pick label="本项目设计：保契约窗口裁剪">保证工具调用对（call + result）成对保留，永不破坏协议格式，成本可预测。</ex-pick>
+  </ex-tradeoff>
 
-- 一帧在讲某个变量的**取值形状**（几条记录、几个字段、什么类型）；
-- 一帧在讲**一一对应**关系（哪个数对应哪条标签、哪一列配哪个字段）；
-- 一帧的机制靠**术语**才说得清（例如“n_conn 装的是标签条数”），文字讲完读者仍然没有画面；
-- 图里出现了“三条横线”“两个框”这类**抽象占位**，读者无法把它和真实数据对上。
+  <ex-qa q="这套设计落在代码的哪里？">
+    <p>核心裁剪策略集中在 <a href="atlas://src/runtime/context.py#ContextTrimmer">ContextTrimmer</a>，由
+    <a href="atlas://src/runtime/loop.py#Runner.run">Runner.run</a> 在每轮模型调用前统一触发。</p>
+  </ex-qa>
 
-### 例子怎么画
+  <script src="atlas-kit:1.js"></script>
+</body>
+</html>
+```
 
-- 用代码里**真实的字段名和形状**，例如一条真实记录：
-  <code>{"status": 0, "n_conn": 2, "labels": [("椅子", 4, 0), ("桌子", 1, 0)]}</code>
-  它比“三个色块 + 一个数字 3”信息量大得多，而且读者能立刻把 n_conn=2 和两条标签对上。
-- 数字要是真的：能指到代码行或数据文件；拿不到真实数据就用代码构造的样例，并在说明里写明“示例”。
-- 例子放进**样例块**：用 <code>&lt;g class="sample"&gt;</code> 包住，里面可以有多行等宽文字。
-  qa 对 <code>.sample</code> 里的文字**不查**“每帧最多 4 个标签”和“标签宽度”，但**仍然要**不压字、不出画、不压框。
-- 样例块要和图配合：箭头、光圈、括号要指出“这一行就是那个字段”，别让样例孤零零贴在角落。
-- 样例块只放数据本身（键、值、字段名），句子留给 caption。
+> **数据来源诚实规则**：`<ex-scene>` 和 `<ex-table>` 必须声明 `source="real"`（附 `origin="文件或命令"`）或 `source="illustrative"`。所有提到的类名、方法名、路径、数字常量必须从真实源码读取，严禁编造。
 
-## 每写一帧，问自己
+## 四、烘焙、校验与落库（三连命令）
 
-- 这一帧只加了哪一个事实？上一帧读者已经知道什么？
-- 把图遮住，只读标题和说明，能复述吗？
-- 这个数字/公式来自代码哪一行？
-- 这个术语第一次出现定义了吗？
-- 光圈有没有切到字？文字有没有和图抢位置？
-- 如果我是新人，会在这一帧停下来问什么？下一帧回答了吗？
+```bash
+codeatlas card bake <draft-dir>
+codeatlas card validate <draft-dir> -r <repo>
+codeatlas card apply <draft-dir> -r <repo>
+```
 
-写完整张再问一次：如果我是新人，会在哪一帧掉队？那一帧就是下一轮要拆或要补的。
-
-## 产出
-
-- 目录：{out_dir}/{card_id}/
-- card.yaml：kit: 1、id、title、questions、summary、anchors（**只写 {anchors} 这一个，不要加相邻函数或相邻步骤的符号**）、tags、language: zh
-- index.html：自包含的 stepper；引用 atlas-kit:1.css / atlas-kit:1.js；无自定义脚本、无事件属性。
-- **暗色模式**：正文必须包在一个 `main`／`article`／`.wrap`／`.ex`／`.card` 元素里（例如 `<body><div class="wrap">…</div></body>`）。
-  atlas-kit 对“手写 stepper”的暗色处理是给这个包裹层加 `.ex-legacy-paper` 再整体 `invert(1) hue-rotate(180deg)`；
-  如果内容直接挂在 `<body>` 下，选择器 `.ex-legacy .ex-legacy-paper` 匹配不到，暗色就会失效（白底黑字）。
-- index.html 的 `<title>` 和页面大标题必须与 card.yaml 的 title **完全一致**；不要另起第三个标题。
-- 不要改 tour、不要 apply、不要碰别人的卡。
-
-## 自检
-
-~~~bash
-node {skill}/scripts/qa.mjs {out_dir}/{card_id}/index.html light 900
-codeatlas card validate {out_dir}/{card_id} -r {repo}
-~~~
-
-要求两条都过：qa.mjs 的 ok=true / problemCount=0 / 无 infinite；card validate 的 ok=true、errors 为空。
-
-**体积只算你写的内容。** 页面上限 120,000 字节，量的是打包后去掉套件和图表运行时的部分：qa.mjs 的 sizeOk 量 index.html 本身
-（套件还是占位符，几乎等值），card validate 内联 kit 时也不算进页面预算。套件自身另有 90 KB 上限，由 atlas-explainer 的测试守着，
-所以 kit 升级不会把没人改过的卡挤出上限。按 ≤110,000 做留余量；超了 apply 会被拒，站点构建也会跳过这张卡，tour 里那一步就显示“没有卡”。
-瘦身的常规手段：每帧重复的图元提到 <defs> + <use>、密集小图元用 <pattern> 填充（用 path 填充，别用 rect，否则 qa 的 spill 会误报）、
-内联 style 收进 <style> 的 class、path 的 d 压掉空格与小数、图上只留名字和数字。
-
-**lint 会咬的两处**（撞上了 validate 报 error，与内容无关但会挡住 apply）：
-- 页面里出现 `eval(` 会被判成动态执行代码。贴 PyTorch 的 `model.eval()` 时写成 `model.eval`，或把括号改成注释说明，别逐字抄括号。
-- 锚点必须是 `path#Qual.name`，裸名字（`main_worker`、`launch`）不算数。
-
-再截一张图，自己看一眼：有没有文字压图、留白够不够、每帧的图是不是真的在变。然后逐帧看一遍文字稿：
-
-~~~bash
-node {skill}/scripts/reading.mjs {out_dir}/{card_id}/index.html
-~~~
-
-## 完成后：自己开 reviewer 审（最多 2 轮）
-
-用 **subagent（全新上下文，不要 fork）**，按 [reviewer.md](reviewer.md) 审你这张卡。
-reviewer 只审“你看不懂”的阻塞点；你只修阻塞条目，排版/措辞/“可以更好”记下来，不改。
-最多 2 轮 reviewer（2 个会话）；第 2 轮后不管它还能挑出什么，都停，汇报。
-不要为了讨好 reviewer 无限加帧或反复改版式；也不要每轮新开一串 reviewer。
-如果环境不能开子代理，在汇报里说明。
-
-## 汇报
-
-帧数 / 每帧一句话 / qa 结果 / 还不确定的事实（0–3 条）。
+三条全绿即可，无需再跑手写 SVG 的 `qa.mjs`。
