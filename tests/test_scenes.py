@@ -296,3 +296,36 @@ def test_card_schema_accepts_design_metadata(tmp_path):
     }
     (d / "card.yaml").write_text(yaml.safe_dump(manifest, allow_unicode=True), "utf-8")
     assert lint_card(d) == []
+
+
+def test_live_record_list_patch_append_and_split_layout():
+    scene = normalize_scene({
+        "layout": "split",
+        "nodes": [
+            {"id": "stk", "side": "left", "kind": "list", "text": "朴素递归栈", "tone": "del",
+             "items": ["Frame 1: Triage.run()"]},
+            {"id": "st", "side": "right", "kind": "record", "text": "Runner 唯一状态", "sub": "1 份", "tone": "ok",
+             "rows": ["agent: Triage", "turns: 1 / 10"]},
+            {"id": "q", "side": "right", "kind": "list", "text": "消息清单 items",
+             "items": ["[0] User: 退订单 #1024"]},
+        ],
+        "steps": [
+            {"title": "1. 朴素写法压栈分裂", "detail": "嵌套调用长出两份上下文。",
+             "show": ["stk"], "append": {"stk": [{"v": "Frame 2: Refund.run() [独立预算!]", "tone": "del"}]}},
+            {"title": "2. 原地换指针不压栈", "detail": "只改 current_agent 字段，清单继续追加。",
+             "show": ["st", "q"],
+             "patch": {"st": {"agent": {"v": "Refund", "tone": "ok"}, "turns": "2 / 10"}},
+             "append": {"q": "[1] Call: transfer_to_refund(#1024)"}},
+        ],
+    })
+    assert validate_scene(scene) == []
+    # Compact aspect ratio (never an ultra-wide 1135x248 strip).
+    assert scene["size"][0] <= 860 and scene["size"][1] >= 260
+    # Height pre-sized for the appended 2nd row.
+    st_node = next(n for n in scene["nodes"] if n["id"] == "st")
+    q_node = next(n for n in scene["nodes"] if n["id"] == "q")
+    assert st_node["size"][1] >= 32 + 2 * 26 + 8
+    assert q_node["size"][1] >= 32 + 2 * 26 + 8
+    # Step 2 compiled patched record rows and appended list rows.
+    assert scene["steps"][1]["rows"]["st"][0] == {"k": "agent", "v": "Refund", "tone": "ok"}
+    assert len(scene["steps"][1]["rows"]["q"]) == 2

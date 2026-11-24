@@ -373,7 +373,7 @@
     var refs = {};
     scene.nodes.forEach(function (n) {
       var g = svgEl("g", { class: "ex-node k-" + n.kind + " t-" + n.tone + (n.dashed ? " is-dashed" : "") });
-      var shape = null, fill = null, sub = null, overlay = null, clip = null;
+      var shape = null, fill = null, sub = null, overlay = null, clip = null, sep = null, rowsG = null;
       var label = svgEl("text", { class: "ex-label", "dominant-baseline": "middle" });
       if (n.kind === "label") {
         label.setAttribute("text-anchor", "middle");
@@ -398,6 +398,14 @@
         overlay = svgEl("text", { class: "ex-label ex-on-fill", "dominant-baseline": "middle", "aria-hidden": "true" });
         overlay.setAttribute("clip-path", "url(#" + uid + "-fill-" + n.id + ")");
         g.appendChild(overlay);
+      } else if (n.kind === "record" || n.kind === "list") {
+        shape = svgEl("rect", { rx: 7, class: "ex-shape" });
+        sep = svgEl("line", { class: "ex-rec-sep" });
+        rowsG = svgEl("g", { class: "ex-rows" });
+        g.appendChild(shape);
+        g.appendChild(sep);
+        g.appendChild(label);
+        g.appendChild(rowsG);
       } else {
         shape = svgEl("rect", { rx: n.kind === "chip" ? 9 : 6, class: "ex-shape" });
         label.setAttribute("text-anchor", "middle");
@@ -407,12 +415,12 @@
       label.textContent = n.text || "";
       if (overlay) overlay.textContent = n.text || "";
       if (n.sub) {
-        sub = svgEl("text", { class: "ex-sub", "text-anchor": "middle", "dominant-baseline": "middle" });
+        sub = svgEl("text", { class: "ex-sub", "text-anchor": n.kind === "record" || n.kind === "list" ? "end" : "middle", "dominant-baseline": "middle" });
         sub.textContent = n.sub;
         g.appendChild(sub);
       }
       gNodes.appendChild(g);
-      refs[n.id] = { node: n, g: g, shape: shape, fill: fill, label: label, sub: sub, overlay: overlay, clip: clip };
+      refs[n.id] = { node: n, g: g, shape: shape, fill: fill, label: label, sub: sub, overlay: overlay, clip: clip, sep: sep, rowsG: rowsG };
       layout(refs[n.id], n.size[0], n.size[1]);
     });
 
@@ -447,16 +455,46 @@
           r.clip.setAttribute("y", at[1]);
           r.clip.setAttribute("height", Math.max(2, h));
         }
+      } else if (r.node.kind === "record" || r.node.kind === "list") {
+        r.label.setAttribute("x", at[0] + 10);
+        r.label.setAttribute("y", at[1] + 15);
+        if (r.sep) {
+          r.sep.setAttribute("x1", at[0]); r.sep.setAttribute("x2", at[0] + w);
+          r.sep.setAttribute("y1", at[1] + 29); r.sep.setAttribute("y2", at[1] + 29);
+        }
+        if (r.sub) { r.sub.setAttribute("x", at[0] + w - 10); r.sub.setAttribute("y", at[1] + 15); }
       } else {
         r.label.setAttribute("x", at[0] + w / 2);
         r.label.setAttribute("y", r.sub ? cy - 5 : cy);
-      }
-      if (r.sub) {
-        r.sub.setAttribute("x", at[0] + w / 2);
-        r.sub.setAttribute("y", cy + 9);
+        if (r.sub) {
+          r.sub.setAttribute("x", at[0] + w / 2);
+          r.sub.setAttribute("y", cy + 9);
+        }
       }
       r.w = w;
       r.h = h;
+    }
+
+    function paintRows(r, rows) {
+      if (!r.rowsG) return;
+      r.rowsG.textContent = "";
+      var x = r.node.at[0], y0 = r.node.at[1] + 34, w = r.w;
+      (rows || []).forEach(function (row, i) {
+        var ry = y0 + i * 26, tn = row.tone || "default";
+        r.rowsG.appendChild(svgEl("rect", { x: x + 6, y: ry, width: Math.max(4, w - 12), height: 22, rx: 4, class: "ex-row-bg rt-" + tn }));
+        if (row.k) {
+          var tk = svgEl("text", { x: x + 12, y: ry + 11, class: "ex-row-k rt-" + tn, "dominant-baseline": "middle" });
+          tk.textContent = row.k;
+          r.rowsG.appendChild(tk);
+          var tv = svgEl("text", { x: x + w - 12, y: ry + 11, "text-anchor": "end", class: "ex-row-v rt-" + tn, "dominant-baseline": "middle" });
+          tv.textContent = row.v;
+          r.rowsG.appendChild(tv);
+        } else {
+          var ti = svgEl("text", { x: x + 12, y: ry + 11, class: "ex-row-v rt-" + tn, "dominant-baseline": "middle" });
+          ti.textContent = row.v;
+          r.rowsG.appendChild(ti);
+        }
+      });
     }
 
     /* An edge end is either a node id or a point, so a bracket or a leader line can sit anywhere. */
@@ -492,7 +530,7 @@
       (s.hide || []).forEach(function (id) { mentioned[id] = 1; });
     });
     function stateAt(k) {
-      var st = { visible: {}, at: {}, size: {}, text: {}, sub: {}, value: {}, tone: {}, focus: null };
+      var st = { visible: {}, at: {}, size: {}, text: {}, sub: {}, value: {}, tone: {}, rows: {}, focus: null };
       scene.nodes.forEach(function (n) {
         st.visible[n.id] = !mentioned[n.id];
         st.at[n.id] = n.at.slice();
@@ -501,6 +539,7 @@
         st.sub[n.id] = n.sub;
         st.value[n.id] = n.value;
         st.tone[n.id] = n.tone;
+        if (n.rows) st.rows[n.id] = n.rows;
       });
       for (var i = 0; i <= k; i++) {
         var s = scene.steps[i];
@@ -512,6 +551,7 @@
         Object.keys(s.sub || {}).forEach(function (id) { st.sub[id] = s.sub[id]; });
         Object.keys(s.value || {}).forEach(function (id) { st.value[id] = s.value[id]; });
         Object.keys(s.tone || {}).forEach(function (id) { st.tone[id] = s.tone[id]; });
+        Object.keys(s.rows || {}).forEach(function (id) { st.rows[id] = s.rows[id]; });
         if (s.focus !== null && s.focus !== undefined) st.focus = s.focus.length ? s.focus : null;
       }
       return st;
@@ -570,6 +610,7 @@
           r.fill.setAttribute("width", width);
           if (r.clip) r.clip.setAttribute("width", width);
         }
+        if (r.rowsG) paintRows(r, st.rows[n.id]);
       });
       edges.forEach(function (e) {
         var a = endBox(e.edge.from, st), b = endBox(e.edge.to, st);

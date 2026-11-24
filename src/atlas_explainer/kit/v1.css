@@ -240,6 +240,18 @@ ex-scene .t-muted .ex-fill { fill: var(--ex-line); }
 ex-scene .ex-node.k-bar .ex-label { fill: var(--ex-fg); }
 ex-scene .ex-node.k-bar .ex-label.ex-on-fill { fill: var(--ex-bg); }
 ex-scene .ex-node.k-bar.t-muted .ex-label.ex-on-fill { fill: var(--ex-fg); }   /* the muted fill is too pale for that */
+ex-scene .ex-rec-sep { stroke: var(--ex-line); stroke-width: 1; }
+ex-scene .ex-row-bg { fill: var(--ex-surface); }
+ex-scene .ex-row-bg.rt-accent { fill: var(--ex-accent-soft); }
+ex-scene .ex-row-bg.rt-ok { fill: var(--ex-add-bg); }
+ex-scene .ex-row-bg.rt-warn { fill: var(--ex-warn-bg); }
+ex-scene .ex-row-bg.rt-del { fill: var(--ex-del-bg); }
+ex-scene .ex-row-k { font: 600 10.5px var(--ex-mono); fill: var(--ex-muted); }
+ex-scene .ex-row-v { font: 500 11px var(--ex-mono); fill: var(--ex-fg); }
+ex-scene .ex-row-v.rt-ok, ex-scene .ex-row-k.rt-ok { fill: var(--ex-add); }
+ex-scene .ex-row-v.rt-del, ex-scene .ex-row-k.rt-del { fill: var(--ex-del); }
+ex-scene .ex-row-v.rt-warn, ex-scene .ex-row-k.rt-warn { fill: var(--ex-warn); }
+ex-scene .ex-row-v.rt-accent { fill: var(--ex-accent); }
 ex-scene .ex-arrow-head { fill: var(--ex-muted); }
 ex-scene .ex-edge { fill: none; stroke: var(--ex-muted); stroke-width: 1.4; transition: opacity .18s ease; }
 ex-scene .ex-edge.ex-dashed { stroke-dasharray: 5 4; }

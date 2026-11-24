@@ -1,164 +1,186 @@
-# 制卡指南：声明式 `<ex-scene>` 蓝图卡与决策卡
+# 制卡指南：用活体数据舞台（`record` / `list` + `split`）真演设计
 
-> 核心原则：**模型只负责提炼设计思想、写 30–60 行声明式场景 YAML；排版、坐标、防重叠、暗色模式与全屏放映朗读全部交给引擎。**
+> **铁律**：画面必须让人**亲眼看见真实数据（字段值、列表条目、调用栈）是怎么分裂、崩溃、被原地改写或追加的**。
+> 如果遮住文字只看图，只看到几个写着抽象名词的空框和一个小标签乱跳——**直接判废**！
 
-## 一、每张卡的固定 5 幕结构（严格 5–8 帧）
+## 一、核心舞台组件：活体数据原语（`<ex-scene>`）
 
-### 类型 1：核心设计决策卡（`kind: decision`，5–8 帧）
+写进 `<card-dir>/media/scenes/<name>.yaml`，运行 `codeatlas card bake <card-dir>` 自动算坐标，**永不重叠、画布方正大字**。
 
-| 幕 | 帧数 | 讲什么 |
-|---|---|---|
-| **1. 全局定位 + 痛点撞墙** | 1 帧 | 我们在整个系统的哪一块？如果用最朴素的直觉方案，会撞上什么墙（OOM / 耦合 / 延迟 / 不可扩展）？ |
-| **2. 方案对比（Why B over A）** | 1 帧 | 朴素方案 A（红/警告色） vs 本项目设计 B（绿/强调色），一眼看出核心思路差异。 |
-| **3. 核心机制演示（真实样例）** | 2–4 帧 | 用 **1 个具体、来自代码真实字段/结构的极简样例**，演示核心数据或状态如何一步步转换。**屏蔽边界 guard、异常处理和语言语法！** |
-| **4. 代价、边界与扩展点** | 1 帧 | 这个设计接受了什么代价/前提假设？未来要优化或扩展时，瓶颈和抓手在哪里？ |
+### 1. 优先用 `layout: split`（左右对照大舞台，强烈推荐！）
 
-### 类型 2：系统设计蓝图卡（`kind: blueprint`，全仓 1 张，4–6 帧）
+- 左半边放 **`side: left`**（朴素写法怎么撞墙，用红色 `tone: del`）；
+- 右半边放 **`side: right`**（本项目设计怎么化解，用绿/强调色 `tone: ok` / `accent`）；
+- 画布自动控制在约 `740×360` 左右，阅读框里字体饱满清晰（告别 `1135×248` 扁长条！）。
+- 其他可选布局：`layout: flow`（串联数据变形）、`layout: layers`（蓝图分层）、`layout: grid`（矩阵/表格）。
 
-1. **一句话主创定位**（解决什么问题 + 3 个硬约束）
-2. **顶层架构分块**（`layout: layers` 展示 3–5 个核心层次/区域如何分工，4–6 帧逐层点亮全貌与数据流向）
-3. **显式黑盒区（`<ex-plumbing>`）**：列出 3–6 个“Agent 杂活区”，告诉读者不用深究实现
-4. **面试官高频追问（3–5 个 `<ex-qa>`）**：每个问题 2–4 句给出主创级回答，并附上对应的 `atlas://` 节点链接
+### 2. 必用两大活体数据节点（每张 `dec-*` 卡至少用 1 个！）
+
+| `kind` | 长什么样 | 适合演什么 | 怎么在 step 里演变化 |
+|---|---|---|---|
+| **`record`** | 带标题栏的键值状态卡（左列 key、右列 value，行背景可单独变红/绿/黄） | 内存状态对象、JSON 载荷、配置、指针切换 | 用 **`patch: {节点id: {字段名: "新值"}}`**（默认自动绿底高亮！也可写 `{v: "新值", tone: "warn"}`） |
+| **`list`** | 带标题栏的有序条目盒（每行一条真实消息/栈帧/任务） | 消息历史 `items`、调用栈增长/崩溃、队列进出 | 用 **`append: {节点id: "[2] 新条目"}`**（默认蓝底高亮新增行！也可写 `{v: "...", tone: "del"}`）或 **`pop: [节点id]`** |
+
+### 3. 文字与节奏铁律（防八股、防术语轰炸）
+
+- **严格 5–7 帧**（蓝图 4–6 帧）。
+- **每帧 `detail` 用大白话说人话（50–160 字）**：
+  - 禁用咨询味黑话（不要写“判别联合、唯一线格式、南向适配层、横切契约、双视图对账、序列化兼容面”）。
+  - **每帧最多 1 个真实代码标识符**，先用大白话+具体样例说清发生了什么，再括号附代码名。
+  - **禁止重复车轱辘**：`index.html` 里不要把痛点/方案/代价反复写 3 遍！
 
 ---
 
-## 二、声明式 `<ex-scene>` YAML 写法（无需算像素坐标！）
+## 二、高质量决策卡完整范例（照这个质感写！）
 
-在 `<card-dir>/media/scenes/<name>.yaml` 中写入场景，然后运行 `codeatlas card bake <card-dir>`。
-
-### 支持的 4 种自动布局（`layout`）
-
-1. **`layout: flow`**：从左到右流水线（每行最多 4 个节点，自动换行；可用 `row: 0|1` 手动分行）。适合数据变形、请求流转。
-2. **`layout: compare`**：上下双泳道对比！节点加 `lane: naive`（上行）或 `lane: design`（下行）。适合讲“为什么选 B 不选 A”。
-3. **`layout: layers`**：自上而下居中分层架构！节点加 `row: 0 | 1 | 2`。适合讲系统总架构、模块边界。
-4. **`layout: grid`**：显式行列网格！节点加 `row: 0..N, col: 0..M`。适合讲矩阵/张量、状态表、多对多映射。
-
-### 节点与移动语法（极简、零重叠）
-
-- `kind`: `box`（主节点，默认）| `chip`（移动的数据/样本牌）| `bar`（进度/占比条，`value: 0..1`）| `label`（短标签）
-- `tone`: `default` | `accent`（当前高亮）| `ok`（好的设计/通过）| `warn`（注意/代价）| `del`（朴素方案撞墙/淘汰）| `muted`（弱化/杂活）
-- **符号化移动（无需写 `[x, y]`）**：在 step 的 `move` 里直接写 `"@节点id"`、`"@节点id:above"` 或 `"@节点id:below"`！
-  - 例：`move: {req: "@router:above"}` 会自动把 `req` 移动到 `router` 正上方居中！
-- **文字长度建议**：`text` ≤ 14 个汉字（或 22 英文字符），`sub` ≤ 18 个汉字，确保框内清爽可读；把完整解释放进每步的 `detail`（60–220 字，说人话，先讲为什么再讲机制，放映时会自动朗读）。
-
-### 完整 YAML 样例（`media/scenes/decision.yaml`）
+### `media/scenes/decision.yaml`
 
 ```yaml
-layout: compare
+layout: split
 
 nodes:
-  # 上行：朴素方案（lane: naive）
-  - {id: n_in,  lane: naive,  text: "全部历史消息", sub: "200 轮对话", tone: muted}
-  - {id: n_llm, lane: naive,  text: "直接塞进 LLM", sub: "Token 爆炸 / 遗忘指令", tone: del}
+  # 左列：朴素做法（嵌套调用，状态分裂）
+  - id: naive_stk
+    side: left
+    kind: list
+    text: "朴素做法：嵌套调用栈"
+    sub: "A 直接 await B"
+    tone: del
+    items:
+      - "栈1: 分诊.run(退订单#1024)"
+  - id: naive_mem
+    side: left
+    kind: record
+    text: "分裂的两份现场"
+    tone: del
+    rows:
+      - "分诊历史: [退订单#1024]"
+      - "退款历史: (空 / 重复传)"
+      - "已用步数: 各算各的!"
 
-  # 下行：本项目设计（lane: design）
-  - {id: d_in,  lane: design, text: "原始事件流",   sub: "user + tool_result"}
-  - {id: d_cut, lane: design, text: "窗口裁剪器",   sub: "保留系统契约 + 近 N 轮", tone: accent}
-  - {id: d_out, lane: design, text: "紧凑上下文",   sub: "稳定 < 8k tokens", tone: ok}
-  - {id: tok,   lane: design, kind: chip, text: "req #42", sub: "120k tok", tone: accent}
-
-edges:
-  - {from: n_in, to: n_llm, label: "O(N) 膨胀", dashed: true}
-  - {from: d_in, to: d_cut}
-  - {from: d_cut, to: d_out, label: "有界窗口"}
+  # 右列：本项目设计（单一状态 + 原地翻牌）
+  - id: sdk_state
+    side: right
+    kind: record
+    text: "Runner 唯一运行现场"
+    sub: "全程 1 份"
+    tone: accent
+    rows:
+      - "current_agent: 分诊 Agent"
+      - "turns: 1 / 10"
+      - "trace_id: tr_1024"
+  - id: sdk_items
+    side: right
+    kind: list
+    text: "共享事件清单 items"
+    items:
+      - "[0] 用户: 帮我退掉订单 #1024"
 
 steps:
-  - title: "1. 痛点：朴素直传为什么会撞墙？"
-    detail: "多轮 Agent 任务会产生大量工具输出，如果每轮都把全量历史原样塞给模型，不仅上下文迅速超限，还会稀释最顶层的系统约束。"
-    show: [n_in, n_llm]
-    focus: [n_in, n_llm]
-  - title: "2. 设计取舍：引入显式上下文裁剪层"
-    detail: "本项目没有把历史管理交给调用方，而是在进入模型前插入独立的裁剪器：永远锚定系统指令与工具定义，只对中间轮次做预算裁剪。"
-    show: [d_in, d_cut, d_out]
-    focus: [d_cut]
-  - title: "3. 真实样本进入：120k token 的长会话"
-    detail: "假设一次调试会话已经累积到 120k token，原始事件流包含系统提示词、5 次工具调用结果和最新提问。"
-    show: [tok]
-    focus: [tok, d_in]
-    move: {tok: "@d_in:above"}
-  - title: "4. 裁剪器按优先级保头保尾"
-    detail: "裁剪器先锁定 system prompt 与最近一轮工具契约，再把早期冗长的工具输出折叠为摘要，避免截断半截 JSON 导致接口报错。"
-    focus: [tok, d_cut]
-    move: {tok: "@d_cut:above"}
-    sub: {tok: "压缩至 6.4k tok"}
-  - title: "5. 交付有界上下文与已知代价"
-    detail: "最终送给模型的上下文稳定在预算内，延迟和成本可控；代价是超早期的原始工具日志不可回溯，若需精查必须重新调用工具。"
-    focus: [tok, d_out]
-    move: {tok: "@d_out:above"}
-    tone: {tok: ok}
+  - title: "1. 新需求：分诊要把订单 #1024 转给退款 Agent"
+    detail: "上一站我们已经跑通了单 Agent 的 while 循环。现在用户发来“退订单 #1024”，分诊 Agent 识别出这是售后问题，需要把对话交给专门的退款 Agent 接手。"
+    show: [sdk_state, sdk_items]
+    focus: [sdk_items]
+
+  - title: "2. 朴素写法撞墙：直接嵌套调用会撕裂现场"
+    detail: "最直觉的写法是在分诊 Agent 里直接 await 退款 Agent 的 run。结果内存里叠出两层调用栈：两份对话历史归谁说不清、最大步数各算各的、中途要人工审批也没法整体存盘。"
+    show: [naive_stk, naive_mem]
+    focus: [naive_stk, naive_mem]
+    append:
+      naive_stk:
+        - {v: "栈2: 退款.run() ← 新起一轮!", tone: del}
+        - {v: "× 审批中断时外层栈帧无法存盘", tone: del}
+
+  - title: "3. 本项目破局：把“转交”伪装成普通工具"
+    detail: "设计者没有发明新语法，而是把目标 Agent 自动注册成一个普通工具 transfer_to_refund（封装在 Handoff 类里）。对大模型来说，转交和查天气一样，就是吐出一个工具调用。"
+    focus: [sdk_items]
+    append:
+      sdk_items:
+        - {v: "[1] 模型决定: 调 transfer_to_refund(#1024)", tone: accent}
+
+  - title: "4. 关键动作：不压栈，只原地改 current_agent"
+    detail: "外层循环看到这个特殊工具被选中后，根本不起新循环，而是把唯一状态卡里的 current_agent 原地从“分诊”改成“退款”，步数继续从 1 涨到 2，trace 还是同一条。"
+    focus: [sdk_state]
+    tone: {sdk_state: ok}
+    patch:
+      sdk_state:
+        current_agent: {v: "退款 Agent (原地切换!)", tone: ok}
+        turns: {v: "2 / 10 (同一预算)", tone: ok}
+
+  - title: "5. 退款 Agent 接着同一张清单干活"
+    detail: "下一轮循环自动拿着“退款 Agent 的指令 + 同一张事件清单”去问模型，所以退款 Agent 天然看得到用户刚才说的订单 #1024，不需要手工拼历史。"
+    focus: [sdk_state, sdk_items]
+    append:
+      sdk_items:
+        - {v: "[2] 退款 Agent: 准备调 refund_order(#1024)", tone: ok}
+
+  - title: "6. 代价与扩展边界"
+    detail: "这套设计的代价是：如果你想只把部分历史交给下一个 Agent，必须额外配过滤器裁剪清单；而且如果你真的需要“A 调 B 干完活再把结果还给 A”，就得用另一套“把 Agent 当普通工具”的机制，不能混用。"
+    focus: [sdk_state, sdk_items]
 ```
 
----
-
-## 三、`card.yaml` 与 `index.html` 规范
-
-### `card.yaml`（必须包含 `kind` 和 `context` 全局 GPS）
+### `card.yaml`
 
 ```yaml
 kit: 1
-id: dec-context-trimming          # 蓝图卡固定用 repo-blueprint，决策卡用 dec-<slug>
-kind: decision                    # blueprint | decision | drilldown
-title: 为什么不直接全量传历史：显式上下文裁剪设计
+id: dec-02-handoff
+kind: decision
+title: 撞墙 #1：多 Agent 怎么交接才不撕裂历史与预算？
 questions:
-  - 为什么不把全部对话历史直接传给模型？
-  - 裁剪上下文时如何避免截断半截工具调用？
-summary: 为解决多轮工具输出撑爆上下文的问题，在模型入口前插入按优先级保头保尾的裁剪层，用可预测成本换取丢弃早期原始日志的代价。
+  - 为什么不直接让 Agent A 调用 Agent B 的 run()？
+  - Handoff 切换 Agent 时，历史消息和步数上限怎么保持统一？
+summary: 用“退订单 #1024”对比嵌套调用栈与原地换指针：把转交包装成普通工具，在同一循环里切换 current_agent，守住唯一状态与预算。
 anchors:
-  - src/runtime/context.py#ContextTrimmer
-  - region:core-runtime
-tags: [architecture, decision, context]
+  - src/agents/handoffs/__init__.py#Handoff
+  - src/agents/run_internal/run_steps.py#NextStepHandoff
+tags: [evolution, handoff, state]
 language: zh
 context:
-  role: 核心运行时 · 上下文管理
-  problem: 多轮工具返回体积巨大，全量传历史会触发上下文溢出并稀释系统指令
-  tradeoff: 用显式裁剪层换取成本与延迟可控，代价是超早期原始工具输出需重查
+  role: 核心骨架 2/4 · 多 Agent 交接
+  problem: 嵌套调用会把对话历史、步数预算和中断现场撕成两份
+  tradeoff: 把转交做成工具并原地换 current_agent，代价是按需过滤历史要额外配 input_filter
 ```
 
-### `index.html`（简洁、结构化、无裸 SVG）
+### `index.html`（极简无废话：1 句故事承接 → 直接进舞台 → 底部给 Agent 下指令指南）
 
 ```html
 <!doctype html>
 <html lang="zh">
 <head>
   <meta charset="utf-8">
-  <title>为什么不直接全量传历史：显式上下文裁剪设计</title>
+  <title>撞墙 #1：多 Agent 怎么交接才不撕裂历史与预算？</title>
   <link rel="stylesheet" href="atlas-kit:1.css">
 </head>
 <body>
-  <h1>为什么不直接全量传历史：显式上下文裁剪设计</h1>
-
-  <ex-brief>
-    <div><b>核心痛点</b><span>多轮工具返回体积巨大，全量传历史会触发上下文溢出并稀释系统指令。</span></div>
-    <div><b>设计选择</b><span>在模型调用前引入独立的 <code>ContextTrimmer</code>，锁死系统契约并按预算折叠早期工具输出。</span></div>
-    <div><b>代价边界</b><span>超早期原始日志不可直接回溯；适合长任务执行，不适合逐字审计历史。</span></div>
-  </ex-brief>
+  <p class="ex-lead">承接上一站：单 Agent 的 while 循环已经跑通，现在“退订单 #1024”需要从分诊 Agent 转给退款 Agent 接手——看两种设计在内存里长什么样。</p>
 
   <ex-scene src="atlas-media:decision" source="illustrative"
-            caption="朴素直传 vs 显式裁剪层：一笔 120k token 会话如何被安全压缩到有界窗口。"></ex-scene>
+            caption="左：嵌套调用导致调用栈与状态分裂；右：原地改写 current_agent，同一份状态与事件清单无缝接力。"></ex-scene>
 
-  <ex-tradeoff>
-    <ex-alt label="朴素方案：全量拼接历史">实现最简单，但超过窗口直接报错，且早期噪音严重稀释核心指令。</ex-alt>
-    <ex-pick label="本项目设计：保契约窗口裁剪">保证工具调用对（call + result）成对保留，永不破坏协议格式，成本可预测。</ex-pick>
-  </ex-tradeoff>
-
-  <ex-qa q="这套设计落在代码的哪里？">
-    <p>核心裁剪策略集中在 <a href="atlas://src/runtime/context.py#ContextTrimmer">ContextTrimmer</a>，由
-    <a href="atlas://src/runtime/loop.py#Runner.run">Runner.run</a> 在每轮模型调用前统一触发。</p>
-  </ex-qa>
+  <ex-brief>
+    <div><b>不能破的契约</b><span>一次运行全程只能有一份 <code>RunState</code> 与一个外层循环；交接只能切换当前 Agent 指针，绝不能在循环内部再嵌套调用 <code>Runner.run</code>。</span></div>
+    <div><b>指挥 Agent 改这里</b><span>要改“转交时给下一个 Agent 看哪些历史”或加交接前钩子，直接让 Agent 改 <a href="atlas://src/agents/handoffs/__init__.py#Handoff">Handoff</a>；要改切换瞬间的循环调度，改 <a href="atlas://src/agents/run_internal/run_steps.py#NextStepHandoff">NextStepHandoff</a>。</span></div>
+  </ex-brief>
 
   <script src="atlas-kit:1.js"></script>
 </body>
 </html>
 ```
 
-> **数据来源诚实规则**：`<ex-scene>` 和 `<ex-table>` 必须声明 `source="real"`（附 `origin="文件或命令"`）或 `source="illustrative"`。所有提到的类名、方法名、路径、数字常量必须从真实源码读取，严禁编造。
+---
 
-## 四、烘焙、校验与落库（三连命令）
+## 三、蓝图卡（`repo-blueprint`）的写法要点
+
+- 标题直白，例如 `100 行极简骨架：跟着“退订单 #1024”看懂全仓`。
+- 场景用 `layout: layers`（4–6 帧），第 1 帧定下主角故事，第 2–4 帧用 `record` / `list` 演完 100 行最小骨架如何跑完一笔请求，第 5 帧清晰区分 **“外围扩展插件（挂在骨架接口上，先不细看）”** 和 **“工程杂活黑盒”**。
+- 动画下方放：
+  1. `<ex-plumbing label="可直接当黑盒交给 Agent 的工程杂活与外围扩展">`（清清楚楚列出哪些目录先不用管）；
+  2. 2–3 个最硬核的 `<ex-qa>`（面试官必问的“如果让你从零重写，哪 3 块不能省？”、“我要加一个新能力先动哪儿？”）。
+
+## 四、烘焙、校验与落库
 
 ```bash
 codeatlas card bake <draft-dir>
 codeatlas card validate <draft-dir> -r <repo>
 codeatlas card apply <draft-dir> -r <repo>
 ```
-
-三条全绿即可，无需再跑手写 SVG 的 `qa.mjs`。
