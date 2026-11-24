@@ -658,7 +658,7 @@ def _apply_auto_layout(raw: dict, normalized_nodes: list, raw_nodes: list, moved
                 w, h = it["size"][0], it["size"][1]
                 nx = col_x[c] + col_w[c] / 2.0 if it["kind"] == "label" else col_x[c] + (col_w[c] - w) / 2.0
                 it["at"] = [round(nx), round(y)]
-                y += (h or 24.0) + 26.0
+                y += (h or 24.0) + 36.0
     elif mode == "grid":
         rows: dict[int, dict[int, tuple[dict, dict]]] = {}
         auto_col: dict[int, int] = {}
