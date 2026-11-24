@@ -571,11 +571,84 @@ def _text(value, limit: int) -> str | None:
     return None
 
 
+def _char_units(ch: str) -> float:
+    o = ord(ch)
+    if o > 127:
+        return 1.95
+    if ch in "il1.,:;|!'` ":
+        return 0.65
+    if ch in "MW@#%&":
+        return 1.2
+    return 1.0
+
+
 def _text_units(text: str | None) -> float:
-    """Approximate visual width in ASCII-character units (CJK/fullwidth chars take ~1.9x)."""
+    """Approximate visual width in ASCII-character units."""
     if not isinstance(text, str):
         return 0.0
-    return sum(1.9 if ord(ch) > 127 else 1.0 for ch in text)
+    return sum(_char_units(ch) for ch in text)
+
+
+def _wrap_units(text: str, max_units: float, max_lines: int = 3) -> list[str]:
+    """Deterministically wrap CJK/ASCII text into lines that fit inside `max_units`."""
+    s = (text or "").strip()
+    if not s or max_units <= 4:
+        return [s] if s else [""]
+    lines: list[str] = []
+    cur = ""
+    cur_u = 0.0
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        cu = _char_units(ch)
+        if cur and cur_u + cu > max_units:
+            # Prefer breaking at a recent separator if not splitting a CJK character.
+            cut = -1
+            if ord(ch) <= 127:
+                for j in range(len(cur) - 1, max(-1, len(cur) - 14), -1):
+                    if cur[j] in " ,;:/→·-()[]{}|":
+                        cut = j + 1
+                        break
+            if cut > 0 and cut < len(cur):
+                lines.append(cur[:cut].rstrip())
+                rem = cur[cut:].lstrip()
+                cur = rem + ch
+                cur_u = _text_units(cur)
+            else:
+                lines.append(cur.rstrip())
+                cur = ch.lstrip()
+                cur_u = _text_units(cur)
+            if len(lines) >= max_lines:
+                # Truncate gracefully with ellipsis on the final line only when exceeding max_lines.
+                last = lines[-1]
+                while last and _text_units(last + "…") > max_units:
+                    last = last[:-1]
+                lines[-1] = last.rstrip() + "…"
+                return lines
+        else:
+            cur += ch
+            cur_u += cu
+        i += 1
+    if cur:
+        lines.append(cur.rstrip())
+    return lines or [""]
+
+
+def _norm_badge(val) -> dict | None:
+    if val is None or val == "":
+        return None
+    if isinstance(val, dict):
+        txt = str(val.get("text", val.get("v", ""))).strip()
+        if not txt:
+            return None
+        return {"text": txt[:28], "tone": str(val.get("tone") or "accent")}
+    txt = str(val).strip()
+    if not txt:
+        return None
+    tone = "del" if any(m in txt for m in ("×", "✗", "撞墙", "丢", "爆", "错")) else (
+        "ok" if any(m in txt for m in ("✓", "放行", "完成", "成功", "恢复")) else (
+            "warn" if any(m in txt for m in ("⏸", "暂停", "背压", "等", "跳")) else "accent"))
+    return {"text": txt[:28], "tone": tone}
 
 
 def _norm_row(entry, is_record: bool = False, default_tone: str = "default") -> dict:
@@ -601,7 +674,35 @@ def _norm_rows(raw_rows, is_record: bool = False, default_tone: str = "default")
     return [_norm_row(r, is_record=is_record, default_tone=default_tone) for r in raw_rows]
 
 
-def _auto_node_size(kind: str, text: str, sub: str | None, max_rows: int = 0, max_row_units: float = 0.0) -> list[float]:
+def _layout_row(row: dict, inner_units: float) -> tuple[dict, float]:
+    """Compute wrapped lines and pixel height for one row so key and value can never collide."""
+    k = row.get("k")
+    v = row.get("v", "")
+    ku = _text_units(k) if k else 0.0
+    vu = _text_units(v)
+    out = {"k": k, "v": v, "tone": row.get("tone", "default")}
+    if k:
+        if ku + vu + 3.2 <= inner_units:
+            out["lines"] = [v]
+            out["stacked"] = False
+            return out, 26.0
+        v_lines = _wrap_units(v, inner_units, max_lines=3)
+        out["lines"] = v_lines
+        out["stacked"] = True
+        return out, float(16 + len(v_lines) * 15 + 8)
+    v_lines = _wrap_units(v, inner_units, max_lines=3)
+    out["lines"] = v_lines
+    out["stacked"] = False
+    return out, float(len(v_lines) * 15 + 10)
+
+
+def _header_height(kind: str, sub: str | None) -> float:
+    if kind not in ("record", "list"):
+        return 0.0
+    return 44.0 if sub else 30.0
+
+
+def _auto_node_size(kind: str, text: str, sub: str | None, max_rows_h: float = 28.0, max_row_units: float = 0.0) -> list[float]:
     if kind == "label":
         return [0.0, 0.0]
     if kind == "dot":
@@ -609,16 +710,16 @@ def _auto_node_size(kind: str, text: str, sub: str | None, max_rows: int = 0, ma
     if kind == "bar":
         return [max(160.0, min(260.0, _text_units(text) * 8.0 + 36.0)), 22.0]
     if kind in ("record", "list"):
-        head_w = (_text_units(text) + (_text_units(sub) + 3.0 if sub else 0.0)) * 7.8 + 28.0
-        body_w = max_row_units * 7.2 + 34.0
-        w = round(max(220.0, min(350.0, max(head_w, body_w))))
-        h = float(32 + max(1, max_rows) * 26 + 8)
-        return [w, h]
+        head_w = max(_text_units(text) * 8.0 + 28.0, (_text_units(sub) * 6.8 + 28.0) if sub else 0.0)
+        body_w = max_row_units * 7.2 + 36.0
+        w = round(max(250.0, min(370.0, max(head_w, body_w))))
+        h = round(_header_height(kind, sub) + max(28.0, max_rows_h) + 10.0)
+        return [w, float(h)]
     w_main = _text_units(text) * (8.5 if kind == "box" else 8.0) + 28.0
     w_sub = _text_units(sub) * 7.2 + 24.0 if sub else 0.0
     if kind == "chip":
-        return [round(max(96.0, min(210.0, max(w_main, w_sub)))), 42.0 if sub else 34.0]
-    return [round(max(128.0, min(230.0, max(w_main, w_sub)))), 62.0 if sub else 48.0]
+        return [round(max(96.0, min(230.0, max(w_main, w_sub)))), 42.0 if sub else 34.0]
+    return [round(max(132.0, min(280.0, max(w_main, w_sub)))), 62.0 if sub else 48.0]
 
 
 def _lane_row(node: dict) -> int:
@@ -635,13 +736,14 @@ def _lane_row(node: dict) -> int:
 def _apply_auto_layout(raw: dict, normalized_nodes: list, raw_nodes: list, moved_ids: set[str]) -> list[float]:
     """Deterministically place nodes without `at` so cheap models never have to compute SVG pixel math."""
     mode = str(raw.get("layout") or "").strip().lower()
-    margin_x, margin_y = 28.0, 28.0
-    gap_x, gap_y = 40.0, 40.0
+    margin_x, margin_y = 36.0, 36.0
+    has_edge_labels = any(isinstance(e, dict) and e.get("label") for e in (raw.get("edges") or []))
+    gap_x = 104.0 if has_edge_labels else 60.0
+    gap_y = 62.0 if has_edge_labels else 48.0
 
     entries = [(i, n, raw_nodes[i]) for i, n in enumerate(normalized_nodes)
                if isinstance(n, dict) and isinstance(raw_nodes[i], dict)]
     auto_entries = [(i, n, r) for i, n, r in entries if _pair(r.get("at")) is None]
-    # Floating chips that move onto other nodes should not stretch a row horizontally.
     floating = [(i, n, r) for i, n, r in auto_entries if n.get("kind") == "chip" and n.get("id") in moved_ids
                 and r.get("col") is None]
     placed = [(i, n, r) for i, n, r in auto_entries if (i, n, r) not in floating]
@@ -650,15 +752,15 @@ def _apply_auto_layout(raw: dict, normalized_nodes: list, raw_nodes: list, moved
         cols: dict[int, list[dict]] = {0: [], 1: []}
         for _, n, r in placed:
             cols[1 if _lane_row(r) >= 1 else 0].append(n)
-        col_w = {c: max((it["size"][0] or 160.0 for it in items), default=240.0) for c, items in cols.items()}
-        col_x = {0: margin_x, 1: margin_x + col_w[0] + 64.0}
+        col_w = {c: max((it["size"][0] or 160.0 for it in items), default=250.0) for c, items in cols.items()}
+        col_x = {0: margin_x, 1: margin_x + col_w[0] + (146.0 if has_edge_labels else 84.0)}
         for c, items in cols.items():
             y = margin_y
             for it in items:
                 w, h = it["size"][0], it["size"][1]
                 nx = col_x[c] + col_w[c] / 2.0 if it["kind"] == "label" else col_x[c] + (col_w[c] - w) / 2.0
                 it["at"] = [round(nx), round(y)]
-                y += (h or 24.0) + 36.0
+                y += (h or 24.0) + (54.0 if has_edge_labels else 38.0)
     elif mode == "grid":
         rows: dict[int, dict[int, tuple[dict, dict]]] = {}
         auto_col: dict[int, int] = {}
@@ -742,9 +844,8 @@ def _apply_auto_layout(raw: dict, normalized_nodes: list, raw_nodes: list, moved
                 x += eff_w + gap_x
             y += rh + gap_y
 
-    # Park floating moved chips cleanly at the bottom row (outside other boxes) so they never inflate width.
     if floating:
-        bottom = max(((n["at"][1] + n["size"][1]) for _, n, _ in placed), default=margin_y) + 22.0
+        bottom = max(((n["at"][1] + n["size"][1]) for _, n, _ in placed), default=margin_y) + 24.0
         fx = margin_x
         for _, n, _ in floating:
             n["at"] = [round(fx), round(bottom)]
@@ -753,7 +854,7 @@ def _apply_auto_layout(raw: dict, normalized_nodes: list, raw_nodes: list, moved
     explicit = _pair(raw.get("size"))
     if explicit:
         return explicit
-    max_x, max_y = 560.0, 220.0
+    max_x, max_y = 580.0, 240.0
     for n in normalized_nodes:
         if not isinstance(n, dict):
             continue
@@ -763,7 +864,79 @@ def _apply_auto_layout(raw: dict, normalized_nodes: list, raw_nodes: list, moved
         pad_y = max(sz[1], 24.0 if n.get("kind") == "label" else 0.0)
         max_x = max(max_x, at[0] + pad_x + margin_x)
         max_y = max(max_y, at[1] + pad_y + margin_y)
-    return [round(min(1200.0, max_x)), round(min(900.0, max_y))]
+    return [round(min(1320.0, max_x)), round(min(1200.0, max_y))]
+
+
+def _curve_hits(p1: list[float], ctrl: list[float], p2: list[float], obstacles: list[tuple[float, float, float, float]]) -> int:
+    hits = 0
+    for s in range(1, 8):
+        t = s / 8.0
+        u = 1.0 - t
+        px = u * u * p1[0] + 2 * u * t * ctrl[0] + t * t * p2[0]
+        py = u * u * p1[1] + 2 * u * t * ctrl[1] + t * t * p2[1]
+        for x0, y0, x1, y1 in obstacles:
+            if x0 <= px <= x1 and y0 <= py <= y1:
+                hits += 1
+                break
+    return hits
+
+
+def _route_edges(edges: list[dict], by_id: dict[str, dict], canvas: list[float]) -> None:
+    """Assign deterministic curve bend offsets so bidirectional, parallel and cross-box edges never overlap."""
+    pair_counts: dict[tuple[str, str], int] = {}
+    pair_seen: dict[tuple[str, str], int] = {}
+    dir_set: set[tuple[str, str]] = set()
+    for e in edges:
+        if not isinstance(e, dict):
+            continue
+        u, v = e.get("from"), e.get("to")
+        if isinstance(u, str) and isinstance(v, str):
+            dir_set.add((u, v))
+            pair_counts[(u, v)] = pair_counts.get((u, v), 0) + 1
+    for e in edges:
+        if not isinstance(e, dict):
+            continue
+        if isinstance(e.get("bend"), (int, float)) and not isinstance(e.get("bend"), bool):
+            continue
+        u, v = e.get("from"), e.get("to")
+        if not (isinstance(u, str) and isinstance(v, str) and u in by_id and v in by_id):
+            continue
+        nu, nv = by_id[u], by_id[v]
+        cu = [nu["at"][0] + nu["size"][0] / 2.0, nu["at"][1] + nu["size"][1] / 2.0]
+        cv = [nv["at"][0] + nv["size"][0] / 2.0, nv["at"][1] + nv["size"][1] / 2.0]
+        dx, dy = cv[0] - cu[0], cv[1] - cu[1]
+        dist = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / dist, dx / dist
+        idx = pair_seen.get((u, v), 0)
+        pair_seen[(u, v)] = idx + 1
+        has_rev = (v, u) in dir_set
+        total = pair_counts[(u, v)]
+        if total > 1:
+            slot = idx - (total - 1) / 2.0
+            e["bend"] = round((slot + (0.5 if has_rev else 0.0)) * 42.0)
+            continue
+        if has_rev:
+            e["bend"] = 38.0
+            continue
+        # Check if straight line cuts across an intermediate box; if so, pick the cleanest bypass arc.
+        obstacles = []
+        for oid, on in by_id.items():
+            if oid in (u, v) or on.get("kind") == "label":
+                continue
+            ox, oy = on["at"]
+            ow, oh = on["size"]
+            obstacles.append((ox - 10.0, oy - 10.0, ox + ow + 10.0, oy + oh + 10.0))
+        mid = [(cu[0] + cv[0]) / 2.0, (cu[1] + cv[1]) / 2.0]
+        if _curve_hits(cu, mid, cv, obstacles) > 0:
+            best_b, best_score = 0.0, 999
+            for b in (56.0, -56.0, 104.0, -104.0, 150.0, -150.0):
+                ctrl = [mid[0] + nx * b, mid[1] + ny * b]
+                out_pen = 0 if (16 <= ctrl[0] <= canvas[0] - 16 and 16 <= ctrl[1] <= canvas[1] - 16) else 4
+                sc = _curve_hits(cu, ctrl, cv, obstacles) + out_pen
+                if sc < best_score:
+                    best_score, best_b = sc, b
+            if best_b:
+                e["bend"] = best_b
 
 
 def _resolve_move_ref(mover: dict | None, target_ref, by_id: dict[str, dict], canvas: list[float]):
@@ -789,7 +962,7 @@ def _resolve_move_ref(mover: dict | None, target_ref, by_id: dict[str, dict], ca
 
 
 def _row_units(row: dict) -> float:
-    return (_text_units(row.get("k")) + 2.0 if row.get("k") else 0.0) + _text_units(row.get("v"))
+    return (_text_units(row.get("k")) + 2.5 if row.get("k") else 0.0) + _text_units(row.get("v"))
 
 
 def normalize_scene(raw: dict) -> dict:
@@ -801,10 +974,9 @@ def normalize_scene(raw: dict) -> dict:
     edges = raw.get("edges") if isinstance(raw.get("edges"), list) else []
     steps = raw.get("steps") if isinstance(raw.get("steps"), list) else []
 
-    # Pre-compile row evolutions (rows/items, patch, append, pop) so auto-layout knows max height & width.
     node_kinds = {n.get("id"): n.get("kind", "box") for n in nodes if isinstance(n, dict) and isinstance(n.get("id"), str)}
     cur_rows: dict[str, list[dict]] = {}
-    max_rows: dict[str, int] = {}
+    init_rows_map: dict[str, list[dict] | None] = {}
     max_units: dict[str, float] = {}
     for n in nodes:
         if not isinstance(n, dict) or not isinstance(n.get("id"), str):
@@ -812,8 +984,8 @@ def normalize_scene(raw: dict) -> dict:
         nid, kind = n["id"], n.get("kind", "box")
         raw_r = n.get("rows") if "rows" in n else n.get("items")
         rows = _norm_rows(raw_r, is_record=(kind == "record")) if raw_r is not None else []
+        init_rows_map[nid] = rows if raw_r is not None else None
         cur_rows[nid] = rows
-        max_rows[nid] = len(rows)
         max_units[nid] = max((_row_units(r) for r in rows), default=0.0)
 
     compiled_step_rows: list[dict[str, list[dict]]] = []
@@ -825,7 +997,6 @@ def normalize_scene(raw: dict) -> dict:
         if isinstance(step.get("move"), dict):
             moved_ids.update(k for k in step["move"] if isinstance(k, str))
         mutated: dict[str, list[dict]] = {}
-        # 1) Full replacement via rows/items
         for alias in ("rows", "items"):
             spec = step.get(alias)
             if isinstance(spec, dict):
@@ -834,7 +1005,6 @@ def normalize_scene(raw: dict) -> dict:
                         rows = _norm_rows(val, is_record=(node_kinds.get(nid) == "record"))
                         cur_rows[nid] = rows
                         mutated[nid] = [dict(r) for r in rows]
-        # 2) Keyed field patch (for record nodes): updates value and highlights by default
         patch = step.get("patch")
         if isinstance(patch, dict):
             for nid, changes in patch.items():
@@ -854,7 +1024,6 @@ def normalize_scene(raw: dict) -> dict:
                         rows.append({"k": str(key), "v": new_v, "tone": tone})
                 cur_rows[nid] = rows
                 mutated[nid] = [dict(r) for r in rows]
-        # 3) Append rows (for list or record nodes)
         app = step.get("append")
         if isinstance(app, dict):
             for nid, added in app.items():
@@ -865,7 +1034,6 @@ def normalize_scene(raw: dict) -> dict:
                     rows.append(_norm_row(item, is_record=is_rec, default_tone="accent"))
                 cur_rows[nid] = rows
                 mutated[nid] = [dict(r) for r in rows]
-        # 4) Pop trailing rows
         pop = step.get("pop")
         if isinstance(pop, list):
             for nid in pop:
@@ -879,9 +1047,52 @@ def normalize_scene(raw: dict) -> dict:
                 cur_rows[nid] = rows
                 mutated[nid] = [dict(r) for r in rows]
         for nid, rows in mutated.items():
-            max_rows[nid] = max(max_rows.get(nid, 0), len(rows))
             max_units[nid] = max(max_units.get(nid, 0.0), max((_row_units(r) for r in rows), default=0.0))
         compiled_step_rows.append(mutated)
+
+    # Wrap rows against each record/list node's final width and compute exact max height across all steps.
+    node_widths: dict[str, float] = {}
+    node_max_h: dict[str, float] = {}
+    wrapped_init_rows: dict[str, list[dict]] = {}
+    wrapped_step_rows: list[dict[str, list[dict]]] = [{} for _ in steps]
+    for n in nodes:
+        if not isinstance(n, dict) or not isinstance(n.get("id"), str):
+            continue
+        nid, kind = n["id"], n.get("kind", "box")
+        if kind not in ("record", "list"):
+            continue
+        text = n.get("text", "") if isinstance(n.get("text"), str) else ""
+        sub = n.get("sub") if isinstance(n.get("sub"), str) else None
+        explicit_sz = _pair(n.get("size"))
+        if explicit_sz:
+            w = explicit_sz[0]
+        elif use_auto:
+            head_w = max(_text_units(text) * 8.0 + 28.0, (_text_units(sub) * 6.8 + 28.0) if sub else 0.0)
+            body_w = max_units.get(nid, 0.0) * 7.2 + 36.0
+            w = float(round(max(250.0, min(370.0, max(head_w, body_w)))))
+        else:
+            w = float(SCENE_NODE_SIZE[kind][0])
+        node_widths[nid] = w
+        inner_units = max(12.0, (w - 28.0) / 6.9)
+        init_r = init_rows_map.get(nid) or []
+        w_init, h_init = [], 0.0
+        for r in init_r:
+            lr, rh = _layout_row(r, inner_units)
+            w_init.append(lr)
+            h_init += rh + 4.0
+        wrapped_init_rows[nid] = w_init
+        max_h = h_init
+        for si, mut in enumerate(compiled_step_rows):
+            if nid not in mut:
+                continue
+            w_s, h_s = [], 0.0
+            for r in mut[nid]:
+                lr, rh = _layout_row(r, inner_units)
+                w_s.append(lr)
+                h_s += rh + 4.0
+            wrapped_step_rows[si][nid] = w_s
+            max_h = max(max_h, h_s)
+        node_max_h[nid] = max_h
 
     for node in nodes:
         if not isinstance(node, dict):
@@ -891,12 +1102,14 @@ def normalize_scene(raw: dict) -> dict:
         kind = node.get("kind", "box")
         text = node.get("text", "")
         sub = node.get("sub")
-        raw_r = node.get("rows") if "rows" in node else node.get("items")
-        init_rows = _norm_rows(raw_r, is_record=(kind == "record")) if raw_r is not None else None
-        default_size = (_auto_node_size(kind, text if isinstance(text, str) else "", sub if isinstance(sub, str) else None,
-                                        max_rows.get(nid, 0), max_units.get(nid, 0.0))
-                        if use_auto and isinstance(kind, str) and kind in SCENE_KINDS
-                        else (SCENE_NODE_SIZE.get(kind, SCENE_NODE_SIZE["box"]) if isinstance(kind, str) else SCENE_NODE_SIZE["box"]))
+        if kind in ("record", "list") and isinstance(nid, str):
+            default_size = ([node_widths[nid], float(round(_header_height(kind, sub if isinstance(sub, str) else None)
+                                                           + max(28.0, node_max_h.get(nid, 28.0)) + 10.0))]
+                            if use_auto else list(SCENE_NODE_SIZE[kind]))
+        else:
+            default_size = (_auto_node_size(kind, text if isinstance(text, str) else "", sub if isinstance(sub, str) else None)
+                            if use_auto and isinstance(kind, str) and kind in SCENE_KINDS
+                            else (SCENE_NODE_SIZE.get(kind, SCENE_NODE_SIZE["box"]) if isinstance(kind, str) else SCENE_NODE_SIZE["box"]))
         entry = {
             "id": nid,
             "kind": kind,
@@ -908,8 +1121,13 @@ def normalize_scene(raw: dict) -> dict:
             "value": node.get("value", 1 if kind == "bar" else None),
             "dashed": bool(node.get("dashed")),
         }
-        if init_rows is not None or kind in ("record", "list"):
-            entry["rows"] = init_rows or []
+        badge = _norm_badge(node.get("badge"))
+        if badge:
+            entry["badge"] = badge
+        if kind in ("record", "list") and isinstance(nid, str):
+            entry["rows"] = wrapped_init_rows.get(nid, [])
+        elif init_rows_map.get(nid) is not None:
+            entry["rows"] = init_rows_map[nid]
         scene["nodes"].append(entry)
     if use_auto:
         scene["size"] = _apply_auto_layout(raw, scene["nodes"], nodes, moved_ids)
@@ -918,8 +1136,19 @@ def normalize_scene(raw: dict) -> dict:
         if not isinstance(edge, dict):
             scene["edges"].append(edge)
             continue
-        scene["edges"].append({"from": edge.get("from"), "to": edge.get("to"), "label": edge.get("label"),
-                               "dashed": bool(edge.get("dashed"))})
+        lbl = edge.get("label")
+        eobj = {"from": edge.get("from"), "to": edge.get("to"), "label": lbl,
+                "dashed": bool(edge.get("dashed"))}
+        if isinstance(lbl, str) and lbl.strip():
+            # Wrap long edge labels into 1–2 compact lines so pills fit cleanly inside column gaps.
+            eobj["lines"] = _wrap_units(lbl, 18.0, max_lines=2)
+        if isinstance(edge.get("bend"), (int, float)) and not isinstance(edge.get("bend"), bool):
+            eobj["bend"] = float(edge["bend"])
+        scene["edges"].append(eobj)
+    if use_auto:
+        _route_edges(scene["edges"], by_id, scene["size"])
+    edge_lookup = {(e.get("from"), e.get("to")): idx for idx, e in enumerate(scene["edges"])
+                   if isinstance(e, dict) and isinstance(e.get("from"), str) and isinstance(e.get("to"), str)}
     for idx, step in enumerate(steps):
         if not isinstance(step, dict):
             scene["steps"].append(step)
@@ -930,7 +1159,6 @@ def normalize_scene(raw: dict) -> dict:
         step_obj = {
             "title": step.get("title", ""),
             "detail": step.get("detail"),
-            # Keep malformed values as-is so validate_scene can name them; `list()` would crash on a number.
             "show": step.get("show") or [],
             "hide": step.get("hide") or [],
             "focus": step["focus"] if "focus" in step else None,
@@ -941,8 +1169,23 @@ def normalize_scene(raw: dict) -> dict:
             "value": step.get("value") or {},
             "tone": step.get("tone") or {},
         }
-        if compiled_step_rows[idx]:
+        if wrapped_step_rows[idx]:
+            step_obj["rows"] = wrapped_step_rows[idx]
+        elif compiled_step_rows[idx]:
             step_obj["rows"] = compiled_step_rows[idx]
+        raw_badge = step.get("badge")
+        if isinstance(raw_badge, dict):
+            step_obj["badge"] = {nid: _norm_badge(val) for nid, val in raw_badge.items()}
+        raw_ae = step.get("active_edges") if "active_edges" in step else step.get("edges")
+        if isinstance(raw_ae, list):
+            ae_idx: list[int] = []
+            for item in raw_ae:
+                if isinstance(item, int) and 0 <= item < len(scene["edges"]):
+                    ae_idx.append(item)
+                elif isinstance(item, (list, tuple)) and len(item) == 2 and (item[0], item[1]) in edge_lookup:
+                    ae_idx.append(edge_lookup[(item[0], item[1])])
+            if ae_idx:
+                step_obj["active_edges"] = ae_idx
         scene["steps"].append(step_obj)
     return scene
 
@@ -1083,7 +1326,7 @@ def validate_scene(scene) -> list[str]:
                         errors.append(f"{where}: rows names unknown node `{node_id}`")
                     else:
                         errors.extend(_validate_rows(f"{where}.rows[{node_id}]", rlist))
-        changes = any(step.get(k) for k in ("show", "hide", "focus", "move", "text", "sub", "value", "tone", "size", "rows"))
+        changes = any(step.get(k) for k in ("show", "hide", "focus", "move", "text", "sub", "value", "tone", "size", "rows", "badge", "active_edges"))
         if not changes and not (isinstance(detail, str) and detail.strip()):
             errors.append(f"{where}: a step must change something or explain something, or the click is pointless")
     return errors

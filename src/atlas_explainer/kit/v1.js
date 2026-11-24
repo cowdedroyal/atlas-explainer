@@ -362,18 +362,24 @@
                                   orient: "auto-start-reverse" });
     marker.appendChild(svgEl("path", { d: "M 0 0 L 10 5 L 0 10 z", class: "ex-arrow-head" }));
     defs.appendChild(marker);
+    var markerOn = svgEl("marker", { id: uid + "-on", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6.5, markerHeight: 6.5,
+                                     orient: "auto-start-reverse" });
+    markerOn.appendChild(svgEl("path", { d: "M 0 0 L 10 5 L 0 10 z", class: "ex-arrow-head is-on" }));
+    defs.appendChild(markerOn);
     svg.appendChild(defs);
     var gEdges = svgEl("g", { class: "ex-edges" });
     var gNodes = svgEl("g", { class: "ex-nodes" });
+    var gEdgeLabels = svgEl("g", { class: "ex-edge-labels" });
     svg.appendChild(gEdges);
     svg.appendChild(gNodes);
+    svg.appendChild(gEdgeLabels);
     stage.appendChild(svg);
     fig.appendChild(stage);
 
     var refs = {};
     scene.nodes.forEach(function (n) {
       var g = svgEl("g", { class: "ex-node k-" + n.kind + " t-" + n.tone + (n.dashed ? " is-dashed" : "") });
-      var shape = null, fill = null, sub = null, overlay = null, clip = null, sep = null, rowsG = null;
+      var shape = null, fill = null, sub = null, overlay = null, clip = null, sep = null, rowsG = null, badgeG = null;
       var label = svgEl("text", { class: "ex-label", "dominant-baseline": "middle" });
       if (n.kind === "label") {
         label.setAttribute("text-anchor", "middle");
@@ -389,8 +395,6 @@
         g.appendChild(shape);
         g.appendChild(fill);
         g.appendChild(label);
-        // A second copy of the text, clipped to the filled part and painted in the background colour, so the caption
-        // reads over the fill (in every tone) and the dark copy underneath reads over the track when it is not filled.
         clip = svgEl("rect");
         var clipPath = svgEl("clipPath", { id: uid + "-fill-" + n.id });
         clipPath.appendChild(clip);
@@ -415,14 +419,22 @@
       label.textContent = n.text || "";
       if (overlay) overlay.textContent = n.text || "";
       if (n.sub) {
-        sub = svgEl("text", { class: "ex-sub", "text-anchor": n.kind === "record" || n.kind === "list" ? "end" : "middle", "dominant-baseline": "middle" });
+        sub = svgEl("text", { class: "ex-sub", "text-anchor": n.kind === "record" || n.kind === "list" ? "start" : "middle", "dominant-baseline": "middle" });
         sub.textContent = n.sub;
         g.appendChild(sub);
       }
+      if (n.kind !== "label" && n.kind !== "dot") {
+        badgeG = svgEl("g", { class: "ex-node-badge is-hidden" });
+        g.appendChild(badgeG);
+      }
       gNodes.appendChild(g);
-      refs[n.id] = { node: n, g: g, shape: shape, fill: fill, label: label, sub: sub, overlay: overlay, clip: clip, sep: sep, rowsG: rowsG };
+      refs[n.id] = { node: n, g: g, shape: shape, fill: fill, label: label, sub: sub, overlay: overlay, clip: clip, sep: sep, rowsG: rowsG, badgeG: badgeG };
       layout(refs[n.id], n.size[0], n.size[1]);
     });
+
+    function headerH(r) {
+      return (r.node.kind === "record" || r.node.kind === "list") ? (r.sub && r.sub.style.display !== "none" ? 44 : 30) : 0;
+    }
 
     /* Place a node for a given size. The group's transform carries `at`, so everything here is in its own frame. */
     function layout(r, w, h) {
@@ -456,13 +468,14 @@
           r.clip.setAttribute("height", Math.max(2, h));
         }
       } else if (r.node.kind === "record" || r.node.kind === "list") {
+        var hh = headerH(r);
         r.label.setAttribute("x", at[0] + 10);
         r.label.setAttribute("y", at[1] + 15);
+        if (r.sub) { r.sub.setAttribute("x", at[0] + 10); r.sub.setAttribute("y", at[1] + 32); }
         if (r.sep) {
           r.sep.setAttribute("x1", at[0]); r.sep.setAttribute("x2", at[0] + w);
-          r.sep.setAttribute("y1", at[1] + 29); r.sep.setAttribute("y2", at[1] + 29);
+          r.sep.setAttribute("y1", at[1] + hh - 1); r.sep.setAttribute("y2", at[1] + hh - 1);
         }
-        if (r.sub) { r.sub.setAttribute("x", at[0] + w - 10); r.sub.setAttribute("y", at[1] + 15); }
       } else {
         r.label.setAttribute("x", at[0] + w / 2);
         r.label.setAttribute("y", r.sub ? cy - 5 : cy);
@@ -478,23 +491,54 @@
     function paintRows(r, rows) {
       if (!r.rowsG) return;
       r.rowsG.textContent = "";
-      var x = r.node.at[0], y0 = r.node.at[1] + 34, w = r.w;
-      (rows || []).forEach(function (row, i) {
-        var ry = y0 + i * 26, tn = row.tone || "default";
-        r.rowsG.appendChild(svgEl("rect", { x: x + 6, y: ry, width: Math.max(4, w - 12), height: 22, rx: 4, class: "ex-row-bg rt-" + tn }));
-        if (row.k) {
-          var tk = svgEl("text", { x: x + 12, y: ry + 11, class: "ex-row-k rt-" + tn, "dominant-baseline": "middle" });
+      var x = r.node.at[0], ry = r.node.at[1] + headerH(r) + 5, w = r.w;
+      (rows || []).forEach(function (row) {
+        var tn = row.tone || "default";
+        var lines = (row.lines && row.lines.length) ? row.lines : [row.v || ""];
+        var stacked = !!row.stacked || (row.k && lines.length > 1);
+        var rh = row.k ? (stacked ? 16 + lines.length * 15 + 8 : 26) : (lines.length * 15 + 10);
+        r.rowsG.appendChild(svgEl("rect", { x: x + 6, y: ry, width: Math.max(4, w - 12), height: rh, rx: 4, class: "ex-row-bg rt-" + tn }));
+        if (row.k && !stacked) {
+          var tk = svgEl("text", { x: x + 12, y: ry + rh / 2, class: "ex-row-k rt-" + tn, "dominant-baseline": "middle" });
           tk.textContent = row.k;
           r.rowsG.appendChild(tk);
-          var tv = svgEl("text", { x: x + w - 12, y: ry + 11, "text-anchor": "end", class: "ex-row-v rt-" + tn, "dominant-baseline": "middle" });
-          tv.textContent = row.v;
+          var tv = svgEl("text", { x: x + w - 12, y: ry + rh / 2, "text-anchor": "end", class: "ex-row-v rt-" + tn, "dominant-baseline": "middle" });
+          tv.textContent = lines[0];
           r.rowsG.appendChild(tv);
+        } else if (row.k && stacked) {
+          var tks = svgEl("text", { x: x + 12, y: ry + 11, class: "ex-row-k rt-" + tn, "dominant-baseline": "middle" });
+          tks.textContent = row.k;
+          r.rowsG.appendChild(tks);
+          lines.forEach(function (ln, li) {
+            var tvl = svgEl("text", { x: x + 12, y: ry + 26 + li * 15, class: "ex-row-v rt-" + tn, "dominant-baseline": "middle" });
+            tvl.textContent = ln;
+            r.rowsG.appendChild(tvl);
+          });
         } else {
-          var ti = svgEl("text", { x: x + 12, y: ry + 11, class: "ex-row-v rt-" + tn, "dominant-baseline": "middle" });
-          ti.textContent = row.v;
-          r.rowsG.appendChild(ti);
+          lines.forEach(function (ln, li) {
+            var ti = svgEl("text", { x: x + 12, y: ry + 12 + li * 15, class: "ex-row-v rt-" + tn, "dominant-baseline": "middle" });
+            ti.textContent = ln;
+            r.rowsG.appendChild(ti);
+          });
         }
+        ry += rh + 4;
       });
+    }
+
+    function paintBadge(r, b) {
+      if (!r.badgeG) return;
+      r.badgeG.textContent = "";
+      if (!b || !b.text) { r.badgeG.setAttribute("class", "ex-node-badge is-hidden"); return; }
+      var tn = b.tone || "accent";
+      r.badgeG.setAttribute("class", "ex-node-badge bt-" + tn);
+      var units = 0;
+      for (var i = 0; i < b.text.length; i++) units += b.text.charCodeAt(i) > 127 ? 1.9 : 1;
+      var bw = Math.max(44, Math.round(units * 6.8 + 16)), bh = 18;
+      var bx = r.node.at[0] + r.w - bw - 6, by = r.node.at[1] - 9;
+      r.badgeG.appendChild(svgEl("rect", { x: bx, y: by, width: bw, height: bh, rx: 9, class: "ex-badge-pill bt-" + tn }));
+      var bt = svgEl("text", { x: bx + bw / 2, y: by + bh / 2 + 0.5, "text-anchor": "middle", "dominant-baseline": "middle", class: "ex-badge-txt bt-" + tn });
+      bt.textContent = b.text;
+      r.badgeG.appendChild(bt);
     }
 
     /* An edge end is either a node id or a point, so a bracket or a leader line can sit anywhere. */
@@ -504,23 +548,29 @@
     }
 
     function borderPoint(box, toward) {
-      var x = box.at[0], y = box.at[1], w = box.size[0], h = box.size[1], cy = y + h / 2;
+      var x = box.at[0], y = box.at[1], w = box.size[0], h = box.size[1], cx = x + w / 2, cy = y + h / 2;
       if (!w && !h) return [x, y];
-      if (toward[0] >= x + w) return [x + w, cy];
-      if (toward[0] <= x) return [x, cy];
-      return [x + w / 2, toward[1] >= cy ? y + h : y];
+      var dx = toward[0] - cx, dy = toward[1] - cy;
+      if (!dx && !dy) return [cx, cy];
+      var sx = dx ? (w / 2) / Math.abs(dx) : 1e9, sy = dy ? (h / 2) / Math.abs(dy) : 1e9;
+      var t = Math.min(sx, sy);
+      return [cx + dx * t, cy + dy * t];
     }
 
-    var edges = scene.edges.map(function (e) {
+    var edges = scene.edges.map(function (e, idx) {
       var path = svgEl("path", { class: "ex-edge" + (e.dashed ? " ex-dashed" : ""), "marker-end": "url(#" + uid + ")" });
       gEdges.appendChild(path);
-      var label = null;
+      var labelG = null, labelBg = null, label = null;
       if (e.label) {
+        labelG = svgEl("g", { class: "ex-elabel-g" });
+        labelBg = svgEl("rect", { rx: 8, class: "ex-elabel-bg" });
         label = svgEl("text", { class: "ex-edge-label", "text-anchor": "middle", "dominant-baseline": "middle" });
         label.textContent = e.label;
-        gEdges.appendChild(label);
+        labelG.appendChild(labelBg);
+        labelG.appendChild(label);
+        gEdgeLabels.appendChild(labelG);
       }
-      return { edge: e, path: path, label: label };
+      return { idx: idx, edge: e, path: path, labelG: labelG, labelBg: labelBg, label: label };
     });
 
     // A node nobody shows or hides is scaffolding: visible from the first step.
@@ -530,7 +580,7 @@
       (s.hide || []).forEach(function (id) { mentioned[id] = 1; });
     });
     function stateAt(k) {
-      var st = { visible: {}, at: {}, size: {}, text: {}, sub: {}, value: {}, tone: {}, rows: {}, focus: null };
+      var st = { visible: {}, at: {}, size: {}, text: {}, sub: {}, value: {}, tone: {}, rows: {}, badge: {}, focus: null, activeEdges: null };
       scene.nodes.forEach(function (n) {
         st.visible[n.id] = !mentioned[n.id];
         st.at[n.id] = n.at.slice();
@@ -540,6 +590,7 @@
         st.value[n.id] = n.value;
         st.tone[n.id] = n.tone;
         if (n.rows) st.rows[n.id] = n.rows;
+        if (n.badge) st.badge[n.id] = n.badge;
       });
       for (var i = 0; i <= k; i++) {
         var s = scene.steps[i];
@@ -552,7 +603,9 @@
         Object.keys(s.value || {}).forEach(function (id) { st.value[id] = s.value[id]; });
         Object.keys(s.tone || {}).forEach(function (id) { st.tone[id] = s.tone[id]; });
         Object.keys(s.rows || {}).forEach(function (id) { st.rows[id] = s.rows[id]; });
+        Object.keys(s.badge || {}).forEach(function (id) { st.badge[id] = s.badge[id]; });
         if (s.focus !== null && s.focus !== undefined) st.focus = s.focus.length ? s.focus : null;
+        st.activeEdges = (i === k && s.active_edges && s.active_edges.length) ? s.active_edges : null;
       }
       return st;
     }
@@ -611,20 +664,89 @@
           if (r.clip) r.clip.setAttribute("width", width);
         }
         if (r.rowsG) paintRows(r, st.rows[n.id]);
+        if (r.badgeG) paintBadge(r, st.badge[n.id]);
       });
+      // Decide which visible edges are active on this frame so inactive lines dim and never clutter labels.
+      var visEdges = edges.filter(function (e) {
+        return (typeof e.edge.from === "object" || st.visible[e.edge.from]) &&
+               (typeof e.edge.to === "object" || st.visible[e.edge.to]);
+      });
+      var activeSet = {};
+      if (st.activeEdges) {
+        st.activeEdges.forEach(function (idx) { activeSet[idx] = 1; });
+      } else if (st.focus && st.focus.length) {
+        var both = visEdges.filter(function (e) {
+          return st.focus.indexOf(e.edge.from) >= 0 && st.focus.indexOf(e.edge.to) >= 0;
+        });
+        var pick = both.length ? both : visEdges.filter(function (e) {
+          return st.focus.indexOf(e.edge.from) >= 0 || st.focus.indexOf(e.edge.to) >= 0;
+        }).slice(0, 3);
+        pick.forEach(function (e) { activeSet[e.idx] = 1; });
+      } else {
+        visEdges.forEach(function (e) { activeSet[e.idx] = 1; });
+      }
+      var placedPills = [];
       edges.forEach(function (e) {
         var a = endBox(e.edge.from, st), b = endBox(e.edge.to, st);
         var ca = [a.at[0] + a.size[0] / 2, a.at[1] + a.size[1] / 2];
         var cb = [b.at[0] + b.size[0] / 2, b.at[1] + b.size[1] / 2];
-        var p1 = borderPoint(a, cb), p2 = borderPoint(b, ca);
+        var dx = cb[0] - ca[0], dy = cb[1] - ca[1], dist = Math.hypot(dx, dy) || 1;
+        var bend = Number(e.edge.bend || 0);
+        var ctrl = [(ca[0] + cb[0]) / 2 - (dy / dist) * bend, (ca[1] + cb[1]) / 2 + (dx / dist) * bend];
+        var p1 = borderPoint(a, bend ? ctrl : cb), p2 = borderPoint(b, bend ? ctrl : ca);
         var visible = (typeof e.edge.from === "object" || st.visible[e.edge.from]) &&
                       (typeof e.edge.to === "object" || st.visible[e.edge.to]);
-        e.path.setAttribute("d", "M " + p1[0] + " " + p1[1] + " L " + p2[0] + " " + p2[1]);
-        e.path.setAttribute("class", "ex-edge" + (e.edge.dashed ? " ex-dashed" : "") + (visible ? "" : " is-hidden"));
-        if (e.label) {
-          e.label.setAttribute("x", (p1[0] + p2[0]) / 2);
-          e.label.setAttribute("y", (p1[1] + p2[1]) / 2 - 5);
-          e.label.setAttribute("class", "ex-edge-label" + (visible ? "" : " is-hidden"));
+        var active = visible && !!activeSet[e.idx];
+        var d = bend ? ("M " + p1[0] + " " + p1[1] + " Q " + ctrl[0] + " " + ctrl[1] + " " + p2[0] + " " + p2[1])
+                     : ("M " + p1[0] + " " + p1[1] + " L " + p2[0] + " " + p2[1]);
+        e.path.setAttribute("d", d);
+        e.path.setAttribute("marker-end", "url(#" + uid + (active && st.focus ? "-on" : "") + ")");
+        e.path.setAttribute("class", "ex-edge" + (e.edge.dashed ? " ex-dashed" : "") +
+                            (visible ? (active ? (st.focus ? " is-active" : "") : " is-dim") : " is-hidden"));
+        if (e.labelG) {
+          var showLab = visible && active;
+          e.labelG.setAttribute("class", "ex-elabel-g" + (showLab ? (st.focus ? " is-active" : "") : " is-hidden"));
+          if (showLab) {
+            var lx = bend ? (0.25 * p1[0] + 0.5 * ctrl[0] + 0.25 * p2[0]) : ((p1[0] + p2[0]) / 2);
+            var ly = bend ? (0.25 * p1[1] + 0.5 * ctrl[1] + 0.25 * p2[1]) : ((p1[1] + p2[1]) / 2);
+            var lns = (e.edge.lines && e.edge.lines.length) ? e.edge.lines : [e.edge.label || ""];
+            var maxU = 0;
+            lns.forEach(function (ln) {
+              var u = 0;
+              for (var ci = 0; ci < ln.length; ci++) u += ln.charCodeAt(ci) > 127 ? 1.95 : 1;
+              if (u > maxU) maxU = u;
+            });
+            var pw = Math.min(W - 16, Math.max(40, Math.round(maxU * 6.4 + 16))), ph = lns.length * 14 + 6;
+            lx = Math.max(pw / 2 + 6, Math.min(W - pw / 2 - 6, lx));
+            ly = Math.max(ph / 2 + 4, Math.min(H - ph / 2 - 4, ly));
+            // De-conflict against already-placed edge pills so labels never overlap each other.
+            for (var tries = 0; tries < 6; tries++) {
+              var hit = false;
+              for (var pi = 0; pi < placedPills.length; pi++) {
+                var o = placedPills[pi];
+                if (Math.abs(lx - o.x) < (pw + o.w) / 2 + 4 && Math.abs(ly - o.y) < (ph + o.h) / 2 + 3) {
+                  ly = (ly >= o.y ? o.y + (ph + o.h) / 2 + 4 : o.y - (ph + o.h) / 2 - 4);
+                  ly = Math.max(ph / 2 + 4, Math.min(H - ph / 2 - 4, ly));
+                  hit = true;
+                  break;
+                }
+              }
+              if (!hit) break;
+            }
+            placedPills.push({ x: lx, y: ly, w: pw, h: ph });
+            e.labelBg.setAttribute("x", lx - pw / 2);
+            e.labelBg.setAttribute("y", ly - ph / 2);
+            e.labelBg.setAttribute("width", pw);
+            e.labelBg.setAttribute("height", ph);
+            e.label.textContent = "";
+            e.label.setAttribute("x", lx);
+            e.label.setAttribute("y", ly - (lns.length - 1) * 7 + 0.5);
+            lns.forEach(function (ln, li) {
+              var ts = svgEl("tspan", { x: lx, dy: li === 0 ? "0" : "14" });
+              ts.textContent = ln;
+              e.label.appendChild(ts);
+            });
+          }
         }
       });
       var step = scene.steps[current];

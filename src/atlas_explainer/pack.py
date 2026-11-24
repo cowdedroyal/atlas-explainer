@@ -41,7 +41,7 @@ from .media import stale, validate_scene
 PKG = Path(__file__).parent
 MAX_BYTES = 120_000            # the page the author writes: prose, tags, inline images; the kit is budgeted separately
 MAX_MEDIA_BYTES = 2_000_000    # baked animation/chart/narration media, inlined at pack time
-MAX_KIT_BYTES = 90_000         # v1.css + v1.js, inlined into every page; currently ~83 KB (see test_pack)
+MAX_KIT_BYTES = 105_000        # v1.css + v1.js, inlined into every page (see test_pack)
 MEDIA = "media"
 MEDIA_SCHEME = "atlas-media:"
 MEDIA_TAGS = {"ex-anim": "anim", "ex-chart": "chart", "ex-scene": "scene"}

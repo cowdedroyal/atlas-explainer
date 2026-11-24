@@ -137,7 +137,7 @@ def test_pack_carries_the_scene_as_data(tmp_path):
     html = (tmp_path / "out" / "index.html").read_text("utf-8")
     assert 'id="atlas-media-registry"' in html and '"kind":"scene"' in html
     assert "data:image/" not in html.split('id="atlas-media-registry"')[1].split("</script>")[0]
-    assert len(html) < 90_000          # the inlined kit dominates a one-page card
+    assert len(html) < 110_000          # the inlined kit dominates a one-page card
 
 
 def test_packed_kit_keeps_scene_input_and_bar_label_guards(tmp_path):
@@ -327,5 +327,36 @@ def test_live_record_list_patch_append_and_split_layout():
     assert st_node["size"][1] >= 32 + 2 * 26 + 8
     assert q_node["size"][1] >= 32 + 2 * 26 + 8
     # Step 2 compiled patched record rows and appended list rows.
-    assert scene["steps"][1]["rows"]["st"][0] == {"k": "agent", "v": "Refund", "tone": "ok"}
+    assert scene["steps"][1]["rows"]["st"][0]["k"] == "agent"
+    assert scene["steps"][1]["rows"]["st"][0]["v"] == "Refund"
+    assert scene["steps"][1]["rows"]["st"][0]["tone"] == "ok"
     assert len(scene["steps"][1]["rows"]["q"]) == 2
+
+
+def test_long_row_auto_wraps_and_bidirectional_edges_curve_apart():
+    scene = normalize_scene({
+        "layout": "split",
+        "nodes": [
+            {"id": "a", "side": "left", "kind": "record", "text": "调度器", "sub": "next_request()",
+             "rows": ["spider_is_idle: scraper.slot.is_idle() and inprogress and active and has_pending_requests()"]},
+            {"id": "b", "side": "right", "kind": "record", "text": "引擎 _Slot", "sub": "inprogress",
+             "rows": ["status: running"]},
+        ],
+        "edges": [
+            {"from": "a", "to": "b", "label": "取请求"},
+            {"from": "b", "to": "a", "label": "空闲关闭"},
+        ],
+        "steps": [
+            {"title": "1. 取请求", "detail": "双向边分开弯折。", "focus": ["a", "b"], "badge": {"a": "✓ 放行"}},
+            {"title": "2. 停机", "detail": "关闭。", "focus": ["b"], "badge": {"b": "⏸ 背压暂停"}},
+        ],
+    })
+    assert validate_scene(scene) == []
+    # Long k+v row automatically stacks and wraps into multiple lines.
+    row0 = scene["nodes"][0]["rows"][0]
+    assert row0["stacked"] is True and len(row0["lines"]) >= 2
+    # Bidirectional edges both receive curve bend offsets.
+    assert scene["edges"][0].get("bend", 0) != 0 and scene["edges"][1].get("bend", 0) != 0
+    # Dynamic status badges normalized cleanly.
+    assert scene["steps"][0]["badge"]["a"] == {"text": "✓ 放行", "tone": "ok"}
+    assert scene["steps"][1]["badge"]["b"] == {"text": "⏸ 背压暂停", "tone": "warn"}

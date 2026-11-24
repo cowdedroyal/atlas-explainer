@@ -211,7 +211,7 @@ ex-scene .ex-scene-stage {
 }
 ex-scene svg { display: block; width: 100%; height: auto; overflow: visible; }
 ex-scene .ex-node { transition: opacity .18s ease, transform .32s cubic-bezier(.2, .8, .2, 1); }
-ex-scene .ex-node.is-dim { opacity: .22; }
+ex-scene .ex-node.is-dim { opacity: .34; }
 ex-scene .ex-node.is-hidden { opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity .18s ease, visibility 0s linear .18s; }
 ex-scene .ex-shape { fill: var(--ex-bg); stroke: var(--ex-line); stroke-width: 1.5; }
@@ -253,11 +253,27 @@ ex-scene .ex-row-v.rt-del, ex-scene .ex-row-k.rt-del { fill: var(--ex-del); }
 ex-scene .ex-row-v.rt-warn, ex-scene .ex-row-k.rt-warn { fill: var(--ex-warn); }
 ex-scene .ex-row-v.rt-accent { fill: var(--ex-accent); }
 ex-scene .ex-arrow-head { fill: var(--ex-muted); }
-ex-scene .ex-edge { fill: none; stroke: var(--ex-muted); stroke-width: 1.4; transition: opacity .18s ease; }
+ex-scene .ex-arrow-head.is-on { fill: var(--ex-accent); }
+ex-scene .ex-edge { fill: none; stroke: var(--ex-muted); stroke-width: 1.5; transition: opacity .18s ease, stroke .18s ease; }
+ex-scene .ex-edge.is-active { stroke: var(--ex-accent); stroke-width: 2.1; }
+ex-scene .ex-edge.is-dim { opacity: .18; }
 ex-scene .ex-edge.ex-dashed { stroke-dasharray: 5 4; }
 ex-scene .ex-edge.is-hidden { opacity: 0; visibility: hidden; }
-ex-scene .ex-edge-label { font: 400 10.5px var(--ex-mono); fill: var(--ex-muted); transition: opacity .18s ease; }
-ex-scene .ex-edge-label.is-hidden { opacity: 0; visibility: hidden; }
+ex-scene .ex-elabel-g { transition: opacity .18s ease; }
+ex-scene .ex-elabel-g.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+ex-scene .ex-elabel-bg { fill: var(--ex-bg); stroke: var(--ex-line); stroke-width: 1; opacity: .96; }
+ex-scene .ex-elabel-g.is-active .ex-elabel-bg { stroke: var(--ex-accent); fill: var(--ex-accent-soft); }
+ex-scene .ex-edge-label { font: 500 10.5px var(--ex-sans); fill: var(--ex-fg); }
+ex-scene .ex-elabel-g.is-active .ex-edge-label { fill: var(--ex-accent); font-weight: 600; }
+ex-scene .ex-node-badge.is-hidden { opacity: 0; visibility: hidden; }
+ex-scene .ex-badge-pill { fill: var(--ex-accent-soft); stroke: var(--ex-accent); stroke-width: 1; }
+ex-scene .ex-badge-pill.bt-ok { fill: var(--ex-add-bg); stroke: var(--ex-add); }
+ex-scene .ex-badge-pill.bt-del { fill: var(--ex-del-bg); stroke: var(--ex-del); }
+ex-scene .ex-badge-pill.bt-warn { fill: var(--ex-warn-bg); stroke: var(--ex-warn); }
+ex-scene .ex-badge-txt { font: 650 10px var(--ex-sans); fill: var(--ex-accent); }
+ex-scene .ex-badge-txt.bt-ok { fill: var(--ex-add); }
+ex-scene .ex-badge-txt.bt-del { fill: var(--ex-del); }
+ex-scene .ex-badge-txt.bt-warn { fill: var(--ex-warn); }
 ex-scene .ex-scene-cap { padding: .5rem .7rem .1rem; font-size: .86rem; line-height: 1.5; }
 ex-scene .ex-scene-cap b { display: block; font-weight: 650; color: var(--ex-fg); }
 ex-scene .ex-scene-cap span { color: var(--ex-muted); }
@@ -397,4 +413,13 @@ ex-alt::before{color:var(--ex-del)}
 ex-pick::before{color:var(--ex-add)}
 ex-plumbing{display:block;margin:1rem 0;padding:.65rem .9rem;border:1px dashed var(--ex-line);border-radius:6px;color:var(--ex-muted);font-size:.88rem}
 ex-plumbing::before{content:attr(label);display:block;margin-bottom:.25rem;font-weight:650;color:var(--ex-fg)}
+ex-map{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;margin:.6rem 0 .85rem;padding:.45rem .7rem;border:1px solid var(--ex-line);border-radius:6px;background:var(--ex-surface);font-size:.82rem;color:var(--ex-muted)}
+ex-map>span{padding:.1rem .5rem;border-radius:999px;border:1px solid var(--ex-line);background:var(--ex-bg)}
+ex-map>span.on{background:var(--ex-accent-soft);border-color:var(--ex-accent);color:var(--ex-accent);font-weight:650}
+ex-map>i{font-style:normal;opacity:.55}
+details.ex-quiz{margin:.9rem 0;padding:.65rem .9rem;border:1px solid var(--ex-line);border-left:3px solid var(--ex-warn);border-radius:6px;background:var(--ex-surface);font-size:.92rem}
+details.ex-quiz>summary{cursor:pointer;font-weight:650;color:var(--ex-fg);list-style:none}
+details.ex-quiz>summary::before{content:"▸ ";color:var(--ex-warn)}
+details.ex-quiz[open]>summary::before{content:"▾ "}
+details.ex-quiz>p{margin:.55rem 0 0;color:var(--ex-muted)}
 @media(max-width:640px){ex-tradeoff{grid-template-columns:1fr}}
