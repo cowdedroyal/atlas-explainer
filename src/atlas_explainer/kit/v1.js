@@ -14,6 +14,7 @@
   var inFrame = window.parent !== window;
   var legacy = false;             // an older stepper card: fixed px, light-only CSS
   var legacyRecalc = null;
+  var normalScale = null;
   function post(msg) { if (inFrame) window.parent.postMessage(msg, "*"); }
 
   var I18N = {
@@ -21,6 +22,7 @@
           play: "播放", pause: "暂停", frame: "帧", next: "下一步", prev: "上一步", sceneHint: "点一下，看下一步",
           cinema: "放映", cinemaHint: "连播并朗读每一帧", exitCinema: "退出放映", replay: "重播",
           resume: "继续", reading: "朗读中", paused: "已暂停", ended: "放映结束", voice: "音色",
+          layoutSide: "◫ 侧栏", layoutStack: "⬓ 底栏", layoutHint: "切换侧栏 / 底栏讲解布局",
           connecting: "正在连接语音…", retryVoice: "重试语音",
           ttsFallback: "语音不可用，按文字节奏播放", ttsBlocked: "浏览器没有可用的语音，按文字节奏播放",
           missing: "这张图没有随卡片打包（重新运行 atlas-explainer pack）" },
@@ -28,6 +30,7 @@
           play: "Play", pause: "Pause", frame: "Frame", next: "Next step", prev: "Previous step", sceneHint: "Click to continue",
           cinema: "Play", cinemaHint: "Play every frame and read it aloud", exitCinema: "Exit", replay: "Replay",
           resume: "Resume", reading: "Reading", paused: "Paused", ended: "The end", voice: "Voice",
+          layoutSide: "◫ Side", layoutStack: "⬓ Bottom", layoutHint: "Switch side / bottom layout",
           connecting: "Connecting voice…", retryVoice: "Retry voice",
           ttsFallback: "Speech is unavailable; using reading pace", ttsBlocked: "No voice is available; using reading pace",
           missing: "This picture was not packed into the card (re-run atlas-explainer pack)" }
@@ -58,7 +61,10 @@
       root.setAttribute("lang", d.lang);
       relabel();
     }
-    if (typeof d.scale === "number" && d.scale >= 0.5 && d.scale <= 3) root.style.setProperty("--ex-scale", String(legacy ? 1 : d.scale));
+    if (typeof d.scale === "number" && d.scale >= 0.5 && d.scale <= 3) {
+      normalScale = String(legacy ? 1 : d.scale);
+      if (!cinema) root.style.setProperty("--ex-scale", normalScale);
+    }
   });
 
   /* ---- <ex-table> : data sample with a mandatory provenance badge -------------- */
@@ -1029,6 +1035,9 @@
     var shell = el("div", "ex-cinema-shell");
     var head = el("header", "ex-cinema-head");
     var h = el("h2", "ex-cinema-title", title);
+    var layoutBtn = el("button", "ex-cinema-layout", t("layoutSide"));
+    layoutBtn.type = "button";
+    layoutBtn.title = t("layoutHint");
     var count = el("div", "ex-cinema-count");
     count.setAttribute("aria-live", "off");
     var exit = el("button", "ex-cinema-exit", "×");
@@ -1036,12 +1045,27 @@
     exit.setAttribute("aria-label", t("exitCinema"));
     head.appendChild(el("div", "ex-cinema-kicker", t("cinema")));
     head.appendChild(h);
+    head.appendChild(layoutBtn);
     head.appendChild(count);
     head.appendChild(exit);
 
+    var body = el("div", "ex-cinema-body");
     var main = el("div", "ex-cinema-main");
     var stage = el("div", "ex-cinema-stage");
     main.appendChild(stage);
+
+    var aside = el("aside", "ex-cinema-aside");
+    var stepsEl = el("div", "ex-cinema-steps");
+    var stepBtns = [];
+    for (var si = 0; si < frames.count; si++) {
+      var sb = el("button", "ex-cinema-step", String(si + 1));
+      sb.type = "button";
+      var stxt = frames.text(si);
+      sb.title = (stxt && stxt.title) || (t("frame") + " " + (si + 1));
+      sb.setAttribute("aria-label", (si + 1) + ". " + sb.title);
+      stepBtns.push(sb);
+      stepsEl.appendChild(sb);
+    }
 
     var cap = el("div", "ex-cinema-caption");
     cap.setAttribute("aria-live", "polite");
@@ -1050,6 +1074,10 @@
     cap.appendChild(capS);
 
     var bar = el("footer", "ex-cinema-bar");
+    var track = el("div", "ex-cinema-track");
+    var fill = el("i");
+    track.appendChild(fill);
+    var controls = el("div", "ex-cinema-controls");
     var prev = el("button", "ex-cinema-prev", "←");
     prev.type = "button";
     prev.setAttribute("aria-label", t("prev"));
@@ -1058,32 +1086,61 @@
     var next = el("button", "ex-cinema-next", "→");
     next.type = "button";
     next.setAttribute("aria-label", t("next"));
+    controls.appendChild(prev);
+    controls.appendChild(toggle);
+    controls.appendChild(next);
+
+    var meta = el("div", "ex-cinema-meta");
     var voice = el("select", "ex-cinema-voice");
     voice.setAttribute("aria-label", t("voice"));
     voice.title = t("voice");
-    var track = el("div", "ex-cinema-track");
-    var fill = el("i");
-    track.appendChild(fill);
     var status = el("div", "ex-cinema-status");
     status.setAttribute("aria-live", "polite");
     var retry = el("button", "ex-cinema-retry", t("retryVoice"));
     retry.type = "button";
     retry.style.display = "none";
-    bar.appendChild(prev);
-    bar.appendChild(toggle);
-    bar.appendChild(next);
-    bar.appendChild(voice);
+    meta.appendChild(voice);
+    meta.appendChild(status);
+    meta.appendChild(retry);
+
     bar.appendChild(track);
-    bar.appendChild(status);
-    bar.appendChild(retry);
+    bar.appendChild(controls);
+    bar.appendChild(meta);
+
+    aside.appendChild(stepsEl);
+    aside.appendChild(cap);
+    aside.appendChild(bar);
+    body.appendChild(main);
+    body.appendChild(aside);
 
     shell.appendChild(head);
-    shell.appendChild(main);
-    shell.appendChild(cap);
-    shell.appendChild(bar);
+    shell.appendChild(body);
     rootEl.appendChild(shell);
-    return { root: rootEl, stage: stage, count: count, exit: exit, capB: capB, capS: capS,
-             prev: prev, toggle: toggle, next: next, voice: voice, fill: fill, status: status, retry: retry };
+    return { root: rootEl, stage: stage, layoutBtn: layoutBtn, count: count, exit: exit, stepBtns: stepBtns,
+             cap: cap, capB: capB, capS: capS, prev: prev, toggle: toggle, next: next, voice: voice,
+             fill: fill, status: status, retry: retry };
+  }
+
+  function applyCinemaLayout() {
+    if (!cinema) return;
+    var vw = window.innerWidth || 1280, vh = window.innerHeight || 720;
+    var mode = cinema.layoutMode;
+    if (!mode) {
+      if (vw < 960 || vw < vh * 1.05) {
+        mode = "stack";
+      } else {
+        var svg = cinema.ui.stage.querySelector("svg");
+        var vb = svg && svg.viewBox && svg.viewBox.baseVal;
+        var sw = (vb && vb.width) || 960, sh = (vb && vb.height) || 640;
+        var sidePanel = Math.max(340, Math.min(460, vw * 0.28));
+        var sSide = Math.min(Math.max(200, vw - sidePanel - 96) / sw, Math.max(200, vh - 108) / sh);
+        var sStack = Math.min(Math.max(200, vw - 72) / sw, Math.max(160, vh - 270) / sh);
+        mode = sSide >= sStack * 0.88 ? "side" : "stack";
+      }
+    }
+    var isStack = mode === "stack";
+    cinema.ui.root.classList.toggle("is-stack", isStack);
+    cinema.ui.layoutBtn.textContent = isStack ? t("layoutStack") : t("layoutSide");
   }
 
   function fillVoiceSelect(select, chosen) {
@@ -1115,9 +1172,29 @@
     ui.stage.appendChild(fig);
     document.body.appendChild(ui.root);
     document.body.classList.add("ex-cinema-on");
-    cinema = { frames: frames, fig: fig, placeholder: placeholder, ui: ui,
+    root.style.setProperty("--ex-scale", "1");
+    var onResize = function () { applyCinemaLayout(); };
+    cinema = { frames: frames, fig: fig, placeholder: placeholder, ui: ui, layoutMode: null, onResize: onResize,
                index: 0, playing: false, finished: false, token: 0,
                timer: 0, watch: 0, broken: false, liveFailures: 0, speechDelay: 0, voice: cinemaVoice, live: false, audio: null };
+    window.addEventListener("resize", onResize);
+    applyCinemaLayout();
+    ui.layoutBtn.addEventListener("click", function () {
+      if (!cinema) return;
+      cinema.layoutMode = cinema.ui.root.classList.contains("is-stack") ? "side" : "stack";
+      applyCinemaLayout();
+    });
+    ui.stepBtns.forEach(function (btn, idx) {
+      btn.addEventListener("click", function () {
+        if (!cinema) return;
+        cinema.finished = false;
+        cinema.broken = false;
+        cinema.liveFailures = 0;
+        cinema.ui.retry.style.display = "none";
+        showFrame(idx);
+        if (!cinema.playing) updateToggle();
+      });
+    });
     ui.exit.addEventListener("click", exitCinema);
     ui.toggle.addEventListener("click", function () { if (cinema) { if (cinema.playing) pauseCinema(); else playCinema(); } });
     ui.prev.addEventListener("click", function () { jumpCinema(-1); });
@@ -1159,10 +1236,13 @@
     if (!cinema) return;
     var c = cinema;
     stopSpeech();
+    if (c.onResize) window.removeEventListener("resize", c.onResize);
     c.fig.classList.remove("ex-cinema-figure");
     if (c.placeholder.parentNode) c.placeholder.parentNode.replaceChild(c.fig, c.placeholder);
     if (c.ui.root.parentNode) c.ui.root.parentNode.removeChild(c.ui.root);
     document.body.classList.remove("ex-cinema-on");
+    if (normalScale) root.style.setProperty("--ex-scale", normalScale);
+    else root.style.removeProperty("--ex-scale");
     cinema = null;
     if (legacyRecalc) legacyRecalc();
     post({ type: "atlas:cinema", action: "exit" });
@@ -1187,10 +1267,15 @@
     cinema.ui.capS.textContent = text.detail;
     cinema.ui.capB.style.display = text.title ? "" : "none";
     cinema.ui.capS.style.display = text.detail ? "" : "none";
+    if (cinema.ui.cap) cinema.ui.cap.scrollTop = 0;
     cinema.ui.count.textContent = (cinema.index + 1) + " / " + n;
     cinema.ui.fill.style.width = ((cinema.index + 1) / n * 100).toFixed(2) + "%";
     cinema.ui.prev.disabled = cinema.index === 0;
     cinema.ui.next.disabled = cinema.index === n - 1;
+    cinema.ui.stepBtns.forEach(function (b, idx) {
+      b.className = "ex-cinema-step" + (idx === cinema.index ? " is-on" : idx < cinema.index ? " is-done" : "");
+      b.setAttribute("aria-current", idx === cinema.index ? "true" : "false");
+    });
     if (cinema.playing) speakFrame(cinema.index);
   }
 

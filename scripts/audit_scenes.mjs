@@ -46,7 +46,7 @@ const proc = spawn(chrome, [
   '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
   '--disable-extensions', '--disable-background-networking',
   '--remote-debugging-port=' + port, '--user-data-dir=' + udd,
-  '--window-size=1280,760', 'about:blank',
+  '--window-size=1600,900', 'about:blank',
 ], { stdio: 'ignore' });
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -79,6 +79,7 @@ async function connect() {
         };
         await send('Page.enable');
         await send('Runtime.enable');
+        await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
         return;
       }
     } catch {}
@@ -162,13 +163,28 @@ const AUDIT_FN = `(() => {
     }
     if (mode === 'cinema') {
       const stg = document.querySelector('.ex-cinema-stage')?.getBoundingClientRect();
-      const cap = document.querySelector('.ex-cinema-caption')?.getBoundingClientRect();
+      const capEl = document.querySelector('.ex-cinema-caption');
+      const cap = capEl?.getBoundingClientRect();
       const svb = svg.getBoundingClientRect();
       if (stg && (svb.top < stg.top - 2 || svb.bottom > stg.bottom + 2 || svb.left < stg.left - 2 || svb.right > stg.right + 2)) {
         issues.push({ mode, frame: fi + 1, type: 'cinema-clip', svg: [Math.round(svb.top), Math.round(svb.bottom)], stage: [Math.round(stg.top), Math.round(stg.bottom)] });
       }
       if (cap && ov(svb, cap, 1)) {
         issues.push({ mode, frame: fi + 1, type: 'cinema-caption-overlap' });
+      }
+      if (capEl && capEl.scrollHeight > capEl.clientHeight + 2) {
+        issues.push({ mode, frame: fi + 1, type: 'cinema-caption-scroll', sh: capEl.scrollHeight, ch: capEl.clientHeight });
+      }
+      const vb = svg.viewBox?.baseVal;
+      if (vb && vb.width > 0 && vb.height > 0) {
+        const scale = Math.min(svb.width / vb.width, svb.height / vb.height);
+        if (scale < 0.72) {
+          issues.push({ mode, frame: fi + 1, type: 'cinema-tiny-svg', scale: Number(scale.toFixed(2)), vb: [vb.width, vb.height], box: [Math.round(svb.width), Math.round(svb.height)] });
+        }
+      }
+      const rootFs = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      if (rootFs > 17) {
+        issues.push({ mode, frame: fi + 1, type: 'cinema-scale-leak', rootFs });
       }
     }
   };
@@ -180,10 +196,14 @@ const AUDIT_FN = `(() => {
   const btn = document.querySelector('.ex-cinema-launch');
   if (btn) {
     btn.click();
-    sc.__scene.go(0);
-    checkFrame(0, 'cinema');
-    sc.__scene.go(total - 1);
-    checkFrame(total - 1, 'cinema');
+    // Simulate parent ExplainerReader sending scale=2.5 on a large display.
+    window.dispatchEvent(new MessageEvent('message', { data: { type: 'atlas:theme', scale: 2.5 } }));
+    const stepBtns = [...document.querySelectorAll('.ex-cinema-step')];
+    for (let i = 0; i < total; i++) {
+      if (stepBtns[i]) stepBtns[i].click();
+      else sc.__scene.go(i);
+      checkFrame(i, 'cinema');
+    }
     document.querySelector('.ex-cinema-exit')?.click();
   }
   return { frames: total, issues };

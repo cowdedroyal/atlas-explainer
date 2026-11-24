@@ -321,30 +321,44 @@ body.ex-cinema-on { overflow: hidden !important; }
 }
 .ex-cinema-shell {
   display: flex; flex-direction: column; height: 100%; width: 100%;
-  padding: clamp(.6rem, 2vh, 1.5rem) clamp(.8rem, 3vw, 3rem); gap: .5rem;
-  box-sizing: border-box;
+  padding: 12px clamp(12px, 1.8vw, 24px) 16px; gap: 12px; box-sizing: border-box;
 }
-.ex-cinema-head { display: flex; align-items: center; gap: .9rem; flex: none; min-height: 2rem; }
+.ex-cinema-head { display: flex; align-items: center; gap: 10px; flex: none; min-height: 34px; padding: 0 2px; }
 .ex-cinema-kicker {
-  flex: none; padding: .1rem .5rem; border-radius: 999px; background: var(--ex-accent-soft); color: var(--ex-accent);
-  font: 700 .68rem/1.8 var(--ex-mono); letter-spacing: .12em; text-transform: uppercase;
+  flex: none; padding: 2px 9px; border-radius: 999px; background: var(--ex-accent-soft); color: var(--ex-accent);
+  font: 700 11px/1.6 var(--ex-mono); letter-spacing: .1em; text-transform: uppercase;
 }
 .ex-cinema-title {
-  flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; font: 650 clamp(1rem, 1.2vw, 1.5rem)/1.35 var(--ex-sans);
+  flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; font: 650 clamp(15px, 1.15vw, 20px)/1.35 var(--ex-sans);
   color: var(--ex-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.ex-cinema-layout {
+  all: unset; box-sizing: border-box; cursor: pointer; flex: none; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--ex-line); background: var(--ex-surface); color: var(--ex-muted);
+  font: 600 12px/1.4 var(--ex-sans);
+}
+.ex-cinema-layout:hover { border-color: var(--ex-accent); color: var(--ex-accent); }
+.ex-cinema-layout:focus-visible { outline: 2px solid var(--ex-accent); outline-offset: 2px; }
 .ex-cinema-count {
-  flex: none; font: .8rem/1.4 var(--ex-mono); color: var(--ex-muted); font-variant-numeric: tabular-nums;
+  flex: none; font: 500 13px/1.4 var(--ex-mono); color: var(--ex-muted); font-variant-numeric: tabular-nums;
 }
 .ex-cinema-exit {
-  all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 2rem; height: 2rem; border-radius: 50%;
-  text-align: center; font: 400 1.25rem/2rem var(--ex-sans); color: var(--ex-muted);
+  all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 32px; height: 32px; border-radius: 50%;
+  text-align: center; font: 400 22px/30px var(--ex-sans); color: var(--ex-muted);
 }
 .ex-cinema-exit:hover { background: var(--ex-surface); color: var(--ex-fg); }
 .ex-cinema-exit:focus-visible { outline: 2px solid var(--ex-accent); outline-offset: 2px; }
 
-.ex-cinema-main{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.ex-cinema-stage{width:100%;height:100%;max-width:min(96vw,2400px);min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.ex-cinema-body {
+  flex: 1 1 auto; min-height: 0; display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 460px); gap: 16px; align-items: stretch;
+}
+.ex-cinema-main {
+  min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  padding: 14px 18px; border-radius: 12px; background: var(--ex-surface); border: 1px solid var(--ex-line);
+  box-sizing: border-box;
+}
+.ex-cinema-stage { width: 100%; height: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: pointer; }
 .ex-cinema-stage>figure,.ex-cinema-stage>ex-scene,.ex-cinema-stage>ex-scene>figure,.ex-cinema-stage .stage,.ex-cinema-stage .ex-scene-stage{width:100%!important;height:100%!important;max-width:none!important;min-height:0;display:flex!important;flex-direction:column;align-items:center;justify-content:center;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important}
 .ex-cinema-stage svg{display:block;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important}
 .ex-cinema-stage .bar, .ex-cinema-stage .caps,
@@ -353,48 +367,87 @@ body.ex-cinema-on { overflow: hidden !important; }
 .ex-cinema-stage .fr { animation: ex-cinema-in .28s ease-out both; }
 @keyframes ex-cinema-in { from { opacity: .35; } to { opacity: 1; } }
 
+.ex-cinema-aside {
+  min-width: 0; min-height: 0; display: flex; flex-direction: column;
+  border-radius: 12px; background: var(--ex-surface); border: 1px solid var(--ex-line); overflow: hidden;
+}
+.ex-cinema-steps {
+  flex: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 13px 18px 11px;
+  border-bottom: 1px solid var(--ex-line); background: var(--ex-bg);
+}
+.ex-cinema-step {
+  all: unset; box-sizing: border-box; cursor: pointer; min-width: 26px; height: 24px; padding: 0 7px;
+  border-radius: 999px; border: 1px solid var(--ex-line); background: var(--ex-surface); color: var(--ex-muted);
+  font: 600 12px/22px var(--ex-mono); text-align: center;
+}
+.ex-cinema-step:hover { border-color: var(--ex-accent); color: var(--ex-accent); }
+.ex-cinema-step.is-done { background: var(--ex-accent-soft); border-color: var(--ex-accent); color: var(--ex-accent); }
+.ex-cinema-step.is-on { background: var(--ex-accent); border-color: var(--ex-accent); color: var(--ex-bg); }
+.ex-cinema-step:focus-visible { outline: 2px solid var(--ex-accent); outline-offset: 2px; }
+
 .ex-cinema-caption {
-  flex: none; width: min(94vw, 1200px); margin: 0 auto; min-height: 4.8rem; max-height: 22vh; overflow: auto;
-  padding: .7rem 1rem .75rem; border-radius: .65rem; background: var(--ex-surface); border: 1px solid var(--ex-line);
-  box-sizing: border-box;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 20px 22px;
+  display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;
 }
 .ex-cinema-caption b {
-  display: block; margin-bottom: .3rem; font: 650 clamp(1.05rem, 1.2vw, 1.45rem)/1.35 var(--ex-sans); color: var(--ex-fg);
+  display: block; margin: 0; font: 650 clamp(17px, 1.25vw, 22px)/1.4 var(--ex-sans); color: var(--ex-fg);
 }
-.ex-cinema-caption span { display: block; font: 400 clamp(.95rem, 1.05vw, 1.2rem)/1.65 var(--ex-sans); color: var(--ex-muted); }
+.ex-cinema-caption span {
+  display: block; font: 400 clamp(15px, 1.02vw, 18px)/1.85 var(--ex-sans); color: var(--ex-fg); opacity: .88;
+}
 
-.ex-cinema-bar { flex: none; display: flex; align-items: center; gap: .6rem; width: min(94vw, 1200px); margin: 0 auto; padding-top: .15rem; }
+.ex-cinema-bar {
+  flex: none; display: flex; flex-direction: column; gap: 10px; padding: 13px 18px 15px;
+  border-top: 1px solid var(--ex-line); background: var(--ex-bg);
+}
+.ex-cinema-controls { display: flex; align-items: center; gap: 8px; }
+.ex-cinema-meta { display: flex; align-items: center; gap: 8px; min-height: 28px; }
 .ex-cinema-prev, .ex-cinema-next, .ex-cinema-toggle {
   all: unset; box-sizing: border-box; cursor: pointer; flex: none; text-align: center;
-  padding: .35rem .8rem; border: 1px solid var(--ex-line); border-radius: 999px; background: var(--ex-bg);
-  font: 600 .84rem/1.5 var(--ex-sans); color: var(--ex-fg);
+  padding: 6px 14px; border: 1px solid var(--ex-line); border-radius: 999px; background: var(--ex-surface);
+  font: 600 13.5px/1.4 var(--ex-sans); color: var(--ex-fg);
 }
-.ex-cinema-toggle { min-width: 7.2rem; border-color: var(--ex-accent); color: var(--ex-accent); }
+.ex-cinema-toggle { flex: 1 1 auto; min-width: 108px; border-color: var(--ex-accent); color: var(--ex-accent); background: var(--ex-bg); }
 .ex-cinema-voice {
-  flex: none; max-width: 11rem; height: 2rem; padding: 0 .4rem; border: 1px solid var(--ex-line); border-radius: 6px;
-  background: var(--ex-bg); color: var(--ex-fg); font: .8rem var(--ex-sans); cursor: pointer;
+  flex: none; max-width: 160px; height: 28px; padding: 0 6px; border: 1px solid var(--ex-line); border-radius: 6px;
+  background: var(--ex-surface); color: var(--ex-fg); font: 12.5px var(--ex-sans); cursor: pointer;
 }
 .ex-cinema-voice:focus-visible { outline: 2px solid var(--ex-accent); outline-offset: 2px; }
-.ex-cinema-prev:hover:not(:disabled), .ex-cinema-next:hover:not(:disabled) { border-color: var(--ex-accent); color: var(--ex-accent); }
+.ex-cinema-prev:hover:not(:disabled), .ex-cinema-next:hover:not(:disabled), .ex-cinema-toggle:hover { border-color: var(--ex-accent); color: var(--ex-accent); }
 .ex-cinema-prev:disabled, .ex-cinema-next:disabled { opacity: .35; cursor: default; }
 .ex-cinema-prev:focus-visible, .ex-cinema-next:focus-visible, .ex-cinema-toggle:focus-visible {
   outline: 2px solid var(--ex-accent); outline-offset: 2px;
 }
-.ex-cinema-track { flex: 1 1 auto; height: .3rem; border-radius: 999px; background: var(--ex-line); overflow: hidden; }
+.ex-cinema-track { width: 100%; height: 4px; border-radius: 999px; background: var(--ex-line); overflow: hidden; }
 .ex-cinema-track i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--ex-accent); transition: width .25s ease; }
-.ex-cinema-status { flex: none; min-width: 7rem; max-width: 14rem; text-align: right; font: .74rem/1.4 var(--ex-mono); color: var(--ex-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ex-cinema-status {
+  flex: 1 1 auto; min-width: 0; text-align: right; font: 12px/1.4 var(--ex-mono); color: var(--ex-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .ex-cinema-retry {
-  all: unset; box-sizing: border-box; cursor: pointer; flex: none; padding: .2rem .55rem;
+  all: unset; box-sizing: border-box; cursor: pointer; flex: none; padding: 3px 10px;
   border: 1px solid var(--ex-warn); border-radius: 999px; background: var(--ex-warn-bg);
-  color: var(--ex-warn); font: 600 .74rem/1.5 var(--ex-sans);
+  color: var(--ex-warn); font: 600 12px/1.4 var(--ex-sans);
 }
 .ex-cinema-retry:hover { border-color: var(--ex-accent); color: var(--ex-accent); }
 .ex-cinema-retry:focus-visible { outline: 2px solid var(--ex-accent); outline-offset: 2px; }
 
+.ex-cinema.is-stack .ex-cinema-body { display: flex; flex-direction: column; gap: 10px; }
+.ex-cinema.is-stack .ex-cinema-main { flex: 1 1 auto; padding: 10px 14px; }
+.ex-cinema.is-stack .ex-cinema-aside { flex: none; width: min(96vw, 1260px); margin: 0 auto; }
+.ex-cinema.is-stack .ex-cinema-steps { display: none; }
+.ex-cinema.is-stack .ex-cinema-caption { flex: none; max-height: 30vh; padding: 12px 18px; gap: 6px; }
+.ex-cinema.is-stack .ex-cinema-caption b { font-size: clamp(16px, 1.15vw, 20px); }
+.ex-cinema.is-stack .ex-cinema-caption span { font-size: clamp(14.5px, 1vw, 17px); line-height: 1.7; }
+.ex-cinema.is-stack .ex-cinema-bar { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 10px; padding: 9px 16px; }
+.ex-cinema.is-stack .ex-cinema-controls { order: 1; }
+.ex-cinema.is-stack .ex-cinema-toggle { flex: none; }
+.ex-cinema.is-stack .ex-cinema-track { flex: 1 1 120px; width: auto; order: 2; }
+.ex-cinema.is-stack .ex-cinema-meta { order: 3; }
+
 @media (max-width: 720px) {
-  .ex-cinema-title { font-size: .9rem; }
-  .ex-cinema-status { display: none; }
-  .ex-cinema-caption { min-height: 5.6rem; }
+  .ex-cinema-title { font-size: 14px; }
+  .ex-cinema-layout, .ex-cinema-status { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ex-cinema-stage .fr { animation: none; }
