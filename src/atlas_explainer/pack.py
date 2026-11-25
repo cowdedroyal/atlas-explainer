@@ -558,7 +558,7 @@ def _minify_js(src: str) -> str:
     prev = ""
     while i < n:
         ch = src[i]
-        if ch in ('"', "'"):
+        if ch in ('"', "'", "`"):
             q = ch
             j = i + 1
             while j < n and src[j] != q:
@@ -590,15 +590,24 @@ def _minify_js(src: str) -> str:
             out.append(src[i:j + 1])
             prev = "/"
             i = j + 1
+        elif ch in " \t\r\n":
+            nl = ch == "\n"
+            j = i + 1
+            while j < n and src[j] in " \t\r\n":
+                if src[j] == "\n":
+                    nl = True
+                j += 1
+            if nl and prev not in ("", ";", "{", ",", "("):
+                out.append("\n")
+                prev = "\n"
+            elif not nl and prev and j < n:
+                out.append(" ")
+            i = j
         else:
             out.append(ch)
-            if not ch.isspace():
-                prev = ch
-            elif ch == "\n":
-                prev = "\n"
+            prev = ch
             i += 1
-    lines = [ln.strip() for ln in "".join(out).splitlines()]
-    return "\n".join(ln for ln in lines if ln) + "\n"
+    return "".join(out).strip() + "\n"
 
 
 def _kit_text(ext: str) -> str:
@@ -629,8 +638,10 @@ def _authored_size(html: str, manifest: dict) -> int:
     return len((prefix + page).encode("utf-8"))
 
 
-_PRIVATE_IDENT = re.compile(r"(?<![A-Za-z0-9])_[a-z][a-z0-9_]{2,}")
-_CODE_CALL = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*\([^()]{2,}\)|\b[A-Za-z_][A-Za-z0-9_]*\([^()]*=[^()]+\)")
+_RAW_CODE_EXPR = re.compile(
+    r"\b(?:not\s+[A-Za-z_]\w*\s+(?:or|and)\s+|len\([^)]+\)\s*[<>!=]=|"
+    r"[A-Za-z_]\w*\s*[<>!=]=\s*[A-Za-z0-9_]+\s+(?:and|or)\s+|isinstance\([^)]+,[^)]+\))"
+)
 
 
 def _char_units_simple(s: str) -> float:
@@ -657,28 +668,78 @@ def lint_scene_hygiene(card: Path, manifest: dict, scan: _Scan) -> list[str]:
         steps = sc.get("steps") or []
         if len(nodes) >= 2 and not edges:
             problems.append(f"media/{name}.json: scene has {len(nodes)} nodes but no edges — connect relationships with arrows")
-        lo, hi = (4, 10) if kind == "blueprint" else (6, 12)
+        lo, hi = (4, 10) if kind == "blueprint" else (4, 12)
         if not (lo <= len(steps) <= hi):
             problems.append(f"media/{name}.json: `{kind}` scene has {len(steps)} steps (expected {lo}–{hi})")
         for e in edges:
             lbl = e.get("label") if isinstance(e, dict) else None
             if isinstance(lbl, str) and _char_units_simple(lbl.strip()) > 34.0:
                 problems.append(f"media/{name}.json: edge label `{lbl[:32]}…` is too long (> 17 CJK / 34 units) — shorten it")
+        edge_pairs = {
+            (e.get("from"), e.get("to"))
+            for e in edges
+            if isinstance(e, dict) and isinstance(e.get("from"), str) and isinstance(e.get("to"), str)
+        }
+        # Inspect authored YAML scene (if present) so integer active_edges indices or non-existent [u, v] pairs are caught.
+        raw_steps = None
+        for rel in (media[name].get("sources") or {}):
+            if rel.endswith((".yaml", ".yml", ".json")) and "scenes/" in rel.replace("\\", "/"):
+                sp = card / rel
+                if sp.is_file():
+                    try:
+                        raw_sc = yaml.safe_load(sp.read_text("utf-8"))
+                        if isinstance(raw_sc, dict) and isinstance(raw_sc.get("steps"), list):
+                            raw_steps = raw_sc["steps"]
+                    except Exception:
+                        pass
+                break
+        if raw_steps:
+            for ridx, rst in enumerate(raw_steps, 1):
+                if not isinstance(rst, dict):
+                    continue
+                rae = rst.get("active_edges") if "active_edges" in rst else rst.get("edges")
+                if not isinstance(rae, list):
+                    continue
+                for item in rae:
+                    if isinstance(item, int) and not isinstance(item, bool):
+                        problems.append(
+                            f"media/{name}.json: step {ridx} active_edges uses integer index `{item}` — "
+                            "use `[from_id, to_id]` node id pairs so highlighted arrows never shift by one"
+                        )
+                    elif isinstance(item, (list, tuple)) and len(item) == 2 and (item[0], item[1]) not in edge_pairs:
+                        problems.append(
+                            f"media/{name}.json: step {ridx} active_edges names `[{item[0]}, {item[1]}]`, "
+                            "which does not match any `{from, to}` edge in `edges`"
+                        )
         for idx, st in enumerate(steps, 1):
-            det = (st.get("detail") or "").strip() if isinstance(st, dict) else ""
-            if len(det) > 360:
-                problems.append(f"media/{name}.json: step {idx} detail is {len(det)} chars (limit 360) — trim for spoken narration")
-            m_priv = _PRIVATE_IDENT.search(det)
-            if m_priv:
+            if not isinstance(st, dict):
+                continue
+            foc = st.get("focus")
+            ae = st.get("active_edges")
+            if isinstance(foc, list) and foc and isinstance(ae, list) and ae:
+                foc_set = set(foc)
+                for eidx in ae:
+                    if isinstance(eidx, int) and 0 <= eidx < len(edges):
+                        eobj = edges[eidx]
+                        u, v = eobj.get("from"), eobj.get("to")
+                        if isinstance(u, str) and isinstance(v, str) and u not in foc_set and v not in foc_set:
+                            problems.append(
+                                f"media/{name}.json: step {idx} active_edges highlights `{u} -> {v}`, "
+                                f"which does not touch any focused node {foc} — align active_edges with focus"
+                            )
+            det = (st.get("detail") or "").strip()
+            if len(det) > 380:
+                problems.append(f"media/{name}.json: step {idx} detail is {len(det)} chars (limit 380) — trim for spoken narration")
+            if det.count("；") + det.count(";") >= 2:
                 problems.append(
-                    f"media/{name}.json: step {idx} detail mentions private identifier `{m_priv.group(0)}` — "
-                    "keep spoken detail jargon-clean and put code symbols in node `sub` or the terminology table"
+                    f"media/{name}.json: step {idx} detail packs multiple semicolons (`；`) — "
+                    "rewrite stiff summary clauses into natural spoken sentences pointing at the diagram"
                 )
-            m_call = _CODE_CALL.search(det)
-            if m_call:
+            m_expr = _RAW_CODE_EXPR.search(det)
+            if m_expr:
                 problems.append(
-                    f"media/{name}.json: step {idx} detail contains raw code call `{m_call.group(0)[:40]}` — "
-                    "explain the mechanism in plain speech + standard architectural term instead"
+                    f"media/{name}.json: step {idx} detail recites raw code expression `{m_expr.group(0)[:40]}` — "
+                    "naming a class/function/constant is fine, but explain boolean/comparison logic in plain human speech"
                 )
     return problems
 

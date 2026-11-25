@@ -454,6 +454,7 @@
         r.shape.setAttribute("y", at[1]);
         r.shape.setAttribute("width", Math.max(2, w));
         r.shape.setAttribute("height", Math.max(2, h));
+        if (r.node.kind === "chip") r.shape.setAttribute("rx", Math.round(Math.max(10, h / 2)));
       }
       if (r.fill) {
         r.fill.setAttribute("x", at[0]);
@@ -614,8 +615,14 @@
         Object.keys(s.tone || {}).forEach(function (id) { st.tone[id] = s.tone[id]; });
         Object.keys(s.rows || {}).forEach(function (id) { st.rows[id] = s.rows[id]; });
         Object.keys(s.badge || {}).forEach(function (id) { st.badge[id] = s.badge[id]; });
-        if (s.focus !== null && s.focus !== undefined) st.focus = s.focus.length ? s.focus : null;
-        st.activeEdges = (i === k && s.active_edges && s.active_edges.length) ? s.active_edges : null;
+        if (s.focus !== null && s.focus !== undefined) {
+          st.focus = s.focus.length ? s.focus.slice() : null;
+        } else if (i === k && st.focus) {
+          var touched = [].concat(s.show || [], Object.keys(s.move || {}), Object.keys(s.rows || {}),
+                                  Object.keys(s.text || {}), Object.keys(s.sub || {}), Object.keys(s.tone || {}), Object.keys(s.badge || {}));
+          touched.forEach(function (id) { if (st.visible[id] && st.focus.indexOf(id) < 0) st.focus.push(id); });
+        }
+        st.activeEdges = (i === k && Array.isArray(s.active_edges)) ? s.active_edges : null;
       }
       return st;
     }
@@ -653,11 +660,57 @@
     function show(k) {
       current = Math.max(0, Math.min(scene.steps.length - 1, k));
       var st = stateAt(current);
+      // Sync focused boxes and active edges together so an active edge never connects to an unlit box,
+      // and connected focused boxes never leave a stranded dead edge between them.
+      var visEdges = edges.filter(function (e) {
+        return (typeof e.edge.from === "object" || st.visible[e.edge.from]) &&
+               (typeof e.edge.to === "object" || st.visible[e.edge.to]);
+      });
+      var origFocus = null;
+      if (st.focus && st.focus.length) {
+        origFocus = {};
+        st.focus.forEach(function (id) { if (st.visible[id]) origFocus[id] = 1; });
+      }
+      var activeSet = {};
+      if (st.activeEdges !== null) {
+        st.activeEdges.forEach(function (idx) { activeSet[idx] = 1; });
+        if (origFocus && st.activeEdges.length > 0) {
+          var deg = {};
+          visEdges.forEach(function (e) {
+            if (activeSet[e.idx]) { deg[e.edge.from] = 1; deg[e.edge.to] = 1; }
+          });
+          visEdges.forEach(function (e) {
+            if (!e.edge.dashed && origFocus[e.edge.from] && origFocus[e.edge.to] && (!deg[e.edge.from] || !deg[e.edge.to])) {
+              activeSet[e.idx] = 1;
+              deg[e.edge.from] = 1;
+              deg[e.edge.to] = 1;
+            }
+          });
+        }
+      } else if (origFocus) {
+        visEdges.forEach(function (e) {
+          if (origFocus[e.edge.from] && origFocus[e.edge.to]) activeSet[e.idx] = 1;
+        });
+      } else {
+        visEdges.forEach(function (e) { activeSet[e.idx] = 1; });
+      }
+      var hasSpot = !!(origFocus || (st.activeEdges && st.activeEdges.length));
+      var focusSet = hasSpot ? {} : null;
+      if (focusSet) {
+        if (origFocus) Object.keys(origFocus).forEach(function (id) { focusSet[id] = 1; });
+        visEdges.forEach(function (e) {
+          if (activeSet[e.idx]) {
+            if (typeof e.edge.from === "string") focusSet[e.edge.from] = 1;
+            if (typeof e.edge.to === "string") focusSet[e.edge.to] = 1;
+          }
+        });
+      }
       scene.nodes.forEach(function (n) {
         var r = refs[n.id], at = st.at[n.id], visible = st.visible[n.id];
-        var dim = visible && st.focus && st.focus.indexOf(n.id) < 0;
+        var isFoc = visible && focusSet && !!focusSet[n.id];
+        var dim = visible && focusSet && !focusSet[n.id];
         r.g.setAttribute("class", "ex-node k-" + n.kind + " t-" + st.tone[n.id] + (n.dashed ? " is-dashed" : "") +
-                                  (visible ? "" : " is-hidden") + (dim ? " is-dim" : ""));
+                                  (visible ? "" : " is-hidden") + (isFoc ? " is-focus" : "") + (dim ? " is-dim" : ""));
         r.g.style.transform = "translate(" + (at[0] - n.at[0]) + "px," + (at[1] - n.at[1]) + "px)";
         layout(r, st.size[n.id][0], st.size[n.id][1]);
         if (r.label.textContent !== st.text[n.id]) r.label.textContent = st.text[n.id];
@@ -676,25 +729,6 @@
         if (r.rowsG) paintRows(r, st.rows[n.id]);
         if (r.badgeG) paintBadge(r, st.badge[n.id]);
       });
-      // Decide which visible edges are active on this frame so inactive lines dim and never clutter labels.
-      var visEdges = edges.filter(function (e) {
-        return (typeof e.edge.from === "object" || st.visible[e.edge.from]) &&
-               (typeof e.edge.to === "object" || st.visible[e.edge.to]);
-      });
-      var activeSet = {};
-      if (st.activeEdges) {
-        st.activeEdges.forEach(function (idx) { activeSet[idx] = 1; });
-      } else if (st.focus && st.focus.length) {
-        var both = visEdges.filter(function (e) {
-          return st.focus.indexOf(e.edge.from) >= 0 && st.focus.indexOf(e.edge.to) >= 0;
-        });
-        var pick = both.length ? both : visEdges.filter(function (e) {
-          return st.focus.indexOf(e.edge.from) >= 0 || st.focus.indexOf(e.edge.to) >= 0;
-        }).slice(0, 3);
-        pick.forEach(function (e) { activeSet[e.idx] = 1; });
-      } else {
-        visEdges.forEach(function (e) { activeSet[e.idx] = 1; });
-      }
       var placedPills = [];
       var nodeRects = [];
       scene.nodes.forEach(function (n) {
@@ -732,12 +766,12 @@
         var d = bend ? ("M " + p1[0] + " " + p1[1] + " Q " + ctrl[0] + " " + ctrl[1] + " " + p2[0] + " " + p2[1])
                      : ("M " + p1[0] + " " + p1[1] + " L " + p2[0] + " " + p2[1]);
         e.path.setAttribute("d", d);
-        e.path.setAttribute("marker-end", "url(#" + uid + (active && st.focus ? "-on" : "") + ")");
+        e.path.setAttribute("marker-end", "url(#" + uid + (active && hasSpot ? "-on" : "") + ")");
         e.path.setAttribute("class", "ex-edge" + (e.edge.dashed ? " ex-dashed" : "") +
-                            (visible ? (active ? (st.focus ? " is-active" : "") : " is-dim") : " is-hidden"));
+                            (visible ? (active ? (hasSpot ? " is-active" : "") : " is-dim") : " is-hidden"));
         if (e.labelG) {
           var showLab = visible && active;
-          e.labelG.setAttribute("class", "ex-elabel-g" + (showLab ? (st.focus ? " is-active" : "") : " is-hidden"));
+          e.labelG.setAttribute("class", "ex-elabel-g" + (showLab ? (hasSpot ? " is-active" : "") : " is-hidden"));
           if (showLab) {
             var lns = (e.edge.lines && e.edge.lines.length) ? e.edge.lines : [e.edge.label || ""];
             var maxU = 0;

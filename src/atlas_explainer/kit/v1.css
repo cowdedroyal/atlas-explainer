@@ -215,7 +215,11 @@ ex-scene .ex-node.is-dim { opacity: .34; }
 ex-scene .ex-node.is-hidden { opacity: 0; visibility: hidden; pointer-events: none;
   transition: opacity .18s ease, visibility 0s linear .18s; }
 ex-scene .ex-shape { fill: var(--ex-bg); stroke: var(--ex-line); stroke-width: 1.5; }
+ex-scene .ex-node.k-chip .ex-shape { fill: var(--ex-surface); stroke-dasharray: 4 2; }
 ex-scene .is-dashed .ex-shape { stroke-dasharray: 5 4; fill: none; }
+ex-scene .ex-node.is-focus .ex-shape { stroke-width: 2.2; stroke-dasharray: none; }
+ex-scene .ex-node.is-focus.t-default .ex-shape { stroke: var(--ex-accent); fill: var(--ex-accent-soft); }
+ex-scene .ex-node.is-focus.t-default .ex-label { fill: var(--ex-accent); font-weight: 600; }
 ex-scene .ex-node, ex-scene .ex-shape, ex-scene .ex-fill { transition: opacity .18s ease, transform .32s cubic-bezier(.2,.8,.2,1),
   width .32s cubic-bezier(.2,.8,.2,1), height .32s cubic-bezier(.2,.8,.2,1), x .32s, y .32s; }
 ex-scene .ex-label { font: 500 13px var(--ex-sans); fill: var(--ex-fg); }
@@ -254,8 +258,9 @@ ex-scene .ex-row-v.rt-warn, ex-scene .ex-row-k.rt-warn { fill: var(--ex-warn); }
 ex-scene .ex-row-v.rt-accent { fill: var(--ex-accent); }
 ex-scene .ex-arrow-head { fill: var(--ex-muted); }
 ex-scene .ex-arrow-head.is-on { fill: var(--ex-accent); }
+@keyframes ex-flow { to { stroke-dashoffset: -18; } }
 ex-scene .ex-edge { fill: none; stroke: var(--ex-muted); stroke-width: 1.5; transition: opacity .18s ease, stroke .18s ease; }
-ex-scene .ex-edge.is-active { stroke: var(--ex-accent); stroke-width: 2.1; }
+ex-scene .ex-edge.is-active { stroke: var(--ex-accent); stroke-width: 2.2; stroke-dasharray: 6 3; animation: ex-flow .75s linear infinite; }
 ex-scene .ex-edge.is-dim { opacity: .18; }
 ex-scene .ex-edge.ex-dashed { stroke-dasharray: 5 4; }
 ex-scene .ex-edge.is-hidden { opacity: 0; visibility: hidden; }
@@ -299,7 +304,7 @@ ex-scene .ex-dot.is-on { background: var(--ex-accent); border-color: var(--ex-ac
 ex-scene .ex-count { font: .74rem var(--ex-mono); color: var(--ex-muted); font-variant-numeric: tabular-nums; }
 ex-scene .ex-missing { margin: 0; padding: .7rem; font-size: .85rem; color: var(--ex-del); background: var(--ex-del-bg); }
 @media (prefers-reduced-motion: reduce) {
-  ex-scene .ex-node, ex-scene .ex-edge { transition: none; }
+  ex-scene .ex-node, ex-scene .ex-edge { transition: none; animation: none; }
 }
 
 /* ---- screening mode: play the card frame by frame -------------------------- */

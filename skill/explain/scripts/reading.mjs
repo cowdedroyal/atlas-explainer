@@ -151,13 +151,12 @@ try {
   const stats = {
     frames: all.length,
     sentences: all.reduce((a, s) => a + s.sentences, 0),
-    maxSentence: Math.max(0, ...all.map(s => s.maxSentence)),
-    over24: all.filter(s => s.maxSentence > 24).length,
-    over30: all.filter(s => s.maxSentence > 30).length,
-    framesOver2Sent: all.filter(s => s.sentences > 2).length,
     avgFrameChars: +(totalChars / (all.length || 1)).toFixed(1),
+    minFrameChars: all.length ? Math.min(...all.map(s => s.chars)) : 0,
     maxFrameChars: Math.max(0, ...all.map(s => s.chars)),
-    framesOver60Chars: all.filter(s => s.chars > 60).length,
+    framesUnder45Chars: all.filter(s => s.chars < 45).length,
+    framesOver380Chars: all.filter(s => s.chars > 380).length,
+    framesMultiSemicolon: all.filter(s => ((s.detail.match(/[；;]/g) || []).length >= 2)).length,
   };
   stats.avgSentence = +(totalChars / (stats.sentences || 1)).toFixed(1);
   console.error('READING_STATS ' + JSON.stringify(stats));

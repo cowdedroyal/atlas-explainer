@@ -1214,12 +1214,11 @@ def normalize_scene(raw: dict) -> dict:
         if isinstance(raw_ae, list):
             ae_idx: list[int] = []
             for item in raw_ae:
-                if isinstance(item, int) and 0 <= item < len(scene["edges"]):
+                if isinstance(item, int) and not isinstance(item, bool) and 0 <= item < len(scene["edges"]):
                     ae_idx.append(item)
                 elif isinstance(item, (list, tuple)) and len(item) == 2 and (item[0], item[1]) in edge_lookup:
                     ae_idx.append(edge_lookup[(item[0], item[1])])
-            if ae_idx:
-                step_obj["active_edges"] = ae_idx
+            step_obj["active_edges"] = ae_idx
         scene["steps"].append(step_obj)
     return scene
 

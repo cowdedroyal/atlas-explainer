@@ -362,7 +362,7 @@ def test_long_row_auto_wraps_and_bidirectional_edges_curve_apart():
     assert scene["steps"][1]["badge"]["b"] == {"text": "⏸ 背压暂停", "tone": "warn"}
 
 
-def test_lint_scene_hygiene_catches_private_idents_raw_calls_and_missing_edges(tmp_path):
+def test_lint_scene_hygiene_allows_natural_code_names_and_catches_stiff_or_raw_exprs(tmp_path):
     d = card(tmp_path)
     manifest = yaml.safe_load((d / "card.yaml").read_text("utf-8"))
     manifest["kind"] = "decision"
@@ -375,17 +375,57 @@ def test_lint_scene_hygiene_catches_private_idents_raw_calls_and_missing_edges(t
         ],
         "edges": [],
         "steps": [
-            {"title": "1. 步一", "detail": "这里直接口播私有字段 _remove_request 了。"},
-            {"title": "2. 步二", "detail": "这里调用了 runner.run(agent=a, max_turns=10) 表达式。"},
+            {"title": "1. 步一", "detail": "甲负责拉取任务；乙负责算哈希去重；丙负责落盘归档。"},
+            {"title": "2. 步二", "detail": "这里直接背诵 not running or not _slot and len(self.active) >= 16 表达式。"},
         ],
     }, allow_unicode=True))
     bake_card(d)
     errs = lint_card(d)
     joined = "\n".join(errs)
     assert "no edges" in joined
-    assert "expected 6–12" in joined
-    assert "_remove_request" in joined
-    assert "raw code call" in joined
+    assert "expected 4–12" in joined
+    assert "multiple semicolons" in joined
+    assert "raw code expression" in joined
+
+    # Natural spoken narration that names real symbols (`Agent.as_tool()`, `max_turns=10`, `_slot`) passes cleanly.
+    scene_source(d, text=yaml.safe_dump({
+        "layout": "split",
+        "nodes": [
+            {"id": "a", "side": "left", "kind": "record", "text": "节点 A", "rows": ["k: v"]},
+            {"id": "b", "side": "right", "kind": "record", "text": "节点 B", "rows": ["k: v"]},
+        ],
+        "edges": [{"from": "a", "to": "b", "label": "流转"}],
+        "steps": [
+            {"title": f"{i}. 步骤", "detail": "你看左边这个节点，调 `Agent.as_tool()` 或设 `max_turns=10`、检查 `_slot` 时都很自然。",
+             "focus": ["a", "b"], "active_edges": [["a", "b"]]}
+            for i in range(1, 5)
+        ],
+    }, allow_unicode=True))
+    bake_card(d)
+    assert lint_card(d) == []
+
+    # Integer active_edges indices or edges disjoint from focus are caught deterministically.
+    scene_source(d, text=yaml.safe_dump({
+        "layout": "flow",
+        "nodes": [
+            {"id": "a", "kind": "box", "text": "A"},
+            {"id": "b", "kind": "box", "text": "B"},
+            {"id": "c", "kind": "box", "text": "C"},
+            {"id": "d", "kind": "box", "text": "D"},
+        ],
+        "edges": [{"from": "a", "to": "b"}, {"from": "c", "to": "d"}],
+        "steps": [
+            {"title": "1", "detail": "你看左边 A 到 B。", "focus": ["a", "b"], "active_edges": [0]},
+            {"title": "2", "detail": "你看右边 C 到 D。", "focus": ["c", "d"], "active_edges": [["a", "b"]]},
+            {"title": "3", "detail": "继续看 C 到 D。", "focus": ["c", "d"], "active_edges": [["b", "c"]]},
+            {"title": "4", "detail": "收尾。", "focus": ["c", "d"], "active_edges": []},
+        ],
+    }, allow_unicode=True))
+    bake_card(d)
+    ae_errs = "\n".join(lint_card(d))
+    assert "integer index `0`" in ae_errs
+    assert "does not touch any focused node" in ae_errs
+    assert "does not match any `{from, to}` edge" in ae_errs
 
 
 def test_browser_geometry_audit_catches_real_overlap_and_passes_clean_scene(tmp_path):
