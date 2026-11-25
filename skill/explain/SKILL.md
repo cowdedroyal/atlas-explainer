@@ -1,56 +1,49 @@
 ---
 name: explain
-description: 以“资深导师白板聊天风 + 声明式活体渲染引擎”把陌生仓库讲透：1 张全景总控台蓝图（一镜到底演完主线）+ 3–5 张 8–10 帧深度演进卡（带本站坐标 ex-map、动态状态印章、智能弯折聚焦连线、大白话↔专业术语对照表、主创自检追问与 Agent 修改指南），做到粗中有细、细中有粗，既听得懂又会专业表达。Use when the user asks to generate codemap and explainer animations (“生成 codemap 和讲解动画”, “做成讲解”, “沉淀设计”), asks how a repo is designed, or wants to deeply own an unfamiliar codebase.
+description: 两阶段“先答辩稿、再动画”的架构理解引擎：阶段 1 先产出 1 页带「有据/推演」标记与真实方案对比的设计答辩稿并内部自审；阶段 2 照审定蓝图生成 1 张全景总控台 + 3–5 张放大镜演进卡（前置自检追问、非顺风分支与失效演练、公开扩展口与 Agent 硬契约），全部经 `codeatlas card validate`（含静态纯净度、阈值核对与真实 Chrome 几何审计）自动闭环后落库。Use when the user asks to generate codemap and explainer animations (“生成 codemap 和讲解动画”, “做成讲解”, “沉淀设计”), asks how a repo is designed, or wants to deeply own an unfamiliar codebase.
 ---
 
-# explain：资深导师白板课 + 声明式活体动画引擎
+# explain：两阶段架构答辩稿 + 活体动画引擎
 
-## 北极星体验（粗中有细、细中有粗、有人味）
+> **分工原则**：帧数、连线、边标签长度、口播禁私有名/代码表达式、数字阈值核对、真实浏览器防叠字/防压框/防穿线全部由 **`codeatlas card validate`** 自动把关；报错就按提示改到 `"ok": true`。你的脑力全部集中在真正决定架构理解深度的 **4 项判断力**上。
 
-读者看完这套地图和动画后，应该有这种感觉：
-> **“像是一位靠谱的架构师前辈在白板前跟我边画边聊了 15 分钟——我既看懂了核心骨架和关键局部规则，又学会了怎么用专业术语跟面试官讲清取舍，还能直接指挥 Code Agent 精准改这个仓库。”**
+## 目标产物（严格控制体量，拒绝摊大饼）
 
-## 核心架构：1 张全景总控台 + 3–5 张放大镜演进卡
+| 产物 | 数量 | 职责 |
+|---|---|---|
+| **阶段 1：1 页设计答辩稿** | 1 份（存 `.codemap/design-brief.md`） | 先审理解对不对：原生主角故事 + 100 行真骨架边界 + 3–5 组「真实备选 A vs 实际方案 B（含代价与有据/推演标注）」+ 术语表 |
+| **第 0 站：`repo-blueprint`** (`blueprint`) | **1 张**（6–8 帧） | 全景总控台：用原生主角一镜到底跑完真骨架接力，并清晰剥离可插拔扩展与杂活黑盒 |
+| **第 1–5 站：`dec-01..0N`** (`decision`) | **3–5 张**（8–10 帧/张） | 放大镜演进卡：顶部 `<ex-map>` 坐标 + **揭晓前自检追问** + 活体动画（含非顺风分支/删掉即崩溃演练）+ `<ex-tradeoff>` 真实取舍（标「有据/推演」）+ 术语表 + 公开扩展口与 Agent 红线 |
+| **架构漫游** (`mode: "architecture"`) | **1 条** | 串起 `repo-blueprint` → `dec-01..0N`（`drilldown` 默认 0 张，仅用户追问时按需生成） |
 
-| 层级 | 卡片 `id` & `kind` | 数量 | 帧数 | 粗细分工 |
-|---|---|---|---|---|
-| **第 0 站：全景总控台** | `repo-blueprint` (`blueprint`) | **1 张** | **6–8 帧** | **粗中有细**：用目标仓库原生主角请求，**一镜到底演完请求穿过全部 3–5 块骨架的数据接力**，同时圈出外围扩展与工程杂活黑盒 |
-| **第 1–5 站：放大镜演进卡** | `dec-01` .. `dec-05` (`decision`) | **严格 3–5 张** | **8–10 帧/张** | **细中有粗**：顶部挂 `<ex-map>` 全局坐标条；前 2 帧承接上站快照+演撞墙，中间 5–6 帧深演局部关键规则与字段流转，最后 1–2 帧收口代价并预告下一堵墙；底部附**专业表达对照表 + 主创自检小追问 + Agent 改动指南** |
-| **按需下钻** | `drilldown` | **默认 0 张** | 5–8 帧 | 绝不预生成！外围插件或冷门函数仅在用户追问时按需生成 |
+## 四项核心判断力（决定理解深度，机器替不了你）
 
-## 八条硬门禁
+1. **真实备选方案对比（严禁卡通稻草人！）**：
+   - 不要拿“只有裸字符串/写死一个 `requests.get()`”这种没人会写的稻草人充数；每张 `dec-*` 卡必须对比**工程师真会考虑的备选方案 A** vs **仓库实际选的方案 B**，并写出方案 B 的 **≥2 个真实工程代价/不兼容项/泄漏抽象**。
+   - 每条设计理由必须诚实标注来源：**`[有据：文档/注释/commit 出处]`** 或 **`[推演：从代码约束反推]`**，绝不把猜测伪装成原作者意图。
+2. **真·100 行承重骨架 + 删掉即崩溃演练**：
+   - 切分第一圈（核心骨架）前做删减测试：“删掉它，最小可运行核心还能不能成立？”中间件、去重、管线、持久化、可观测等可插拔层放第二圈，别混进核心；核心编排原语（如主循环、路由/交接控制权）则必须留在第一圈。
+   - 遇到保护性机制（合批调度、心跳、在途计数、重置工具选择、孤立调用清理等），**不要只报名字，必须演清「删掉它在什么真实场景会死循环 / 永久卡死 / 丢数据」**。
+3. **不只演顺风路（Happy Path）**：
+   - 每张 `dec-*` 卡用 2–3 帧演透真实异常/短路折返/中断恢复/双轨分流分支，且生命周期时机必须通过 `codeatlas show --code` 核实，绝不凭印象写错触发点。
+4. **公开扩展口 + Coding Agent 致命红线**：
+   - `<ex-brief>` 优先指向官方公开配置项、Protocol 或扩展接口（不要教人去改内部 helper 文件），并写出 **≥2 条写错必炸的硬契约**（如调用时机先后、重入死锁、终止事件、ID 不可复用、排序语义、序列化限制）。
 
-1. **原生故事挖掘（严禁照搬外来案例）**：必须从目标仓库自己的 `README.md`、`examples/`、`tests/` 挖出 1 个真实业务任务作为全仓唯一主角故事。
-2. **资深导师白板聊天风（严禁念代码表达式！）**：
-   - 每帧 `detail` 像前辈在白板前聊天：多用启发式设问（*“你想想，如果这时同时飞出 500 个请求会怎样？”*）+ 工程直觉 + 自然嵌入专业术语（*“这在架构里叫背压（Backpressure）”*）；
-   - **旁白只讲关键阈值、核心规则和字段怎么变**（如“16 并发上限、5 MB 内存阈值、指纹排除哪些字段”），**严禁把代码表达式、链式属性或下划线私有方法名念进旁白**（如 `not running or not _slot`、`_start_scheduled_requests()` 绝对禁止进 `detail`！它们安静放在卡片 `sub`、底部对照表与 `atlas://` 代码锚点里）。
-3. **全景总控台 + `<ex-map>` 本站坐标（细中有粗不迷路）**：
-   - `repo-blueprint` 必须一镜到底演完主角请求穿过全部骨架块；
-   - 每张 `dec-*` 卡顶部必须放 `<ex-map>` 标出“全部骨架块中，我当前在哪一块、上下游是谁”。
-4. **8–10 帧拉长正片 + 严格状态接力**：
-   - `dec-0(k+1)` 第 1 帧原样承接 `dec-0k` 结束时的真实状态与编号（绝不重置从 `[0]` 重来）；
-   - 压缩铺垫（前 2 帧），用 5–6 帧把内部机制真正演透。
-5. **用足渲染引擎的原子原语（零混乱）**：
-   - 必用 `record` / `list` 演活真实数据变化；
-   - 在撞墙、放行、暂停、落盘等关键帧贴上动态状态印章 **`badge`**（如 `✗ 撞墙`、`✓ 放行`、`⏸ 背压暂停`）；
-   - 每张场景画带短标签（**≤ 12 汉字**）的 `edges` 箭头，并在多边场景中用 `active_edges` 或 `focus` 只点亮当前动作的 1–2 条边（引擎会自动双向弯折、置顶胶囊底色、淡化无关连线、自动折行防文字撞车）；
-   - 3–5 张卡至少混用 2–3 种布局（`split` / `flow` / `layers` / `grid`）。
-6. **大白话 ↔ 专业表达双轨对照**：动画讲大白话（关键帧标题可括号标术语），动画下方必附 **「专业表达对照表（大白话 | 专业架构术语 | 面试怎么一句讲清）」**。
-7. **每张卡末尾必附「主创自检小追问（`<details class="ex-quiz">`）」+「指挥 Agent 改这里（`<ex-brief>`）」**：给读者一道真实的改造/面试追问（点击看思路），再给出不能破的契约与真实代码锚点。
-8. **1 轮总审收口**：全套卡 `bake` → `validate` → `apply` 后，按 [references/reviewer.md](references/reviewer.md) 做 1 轮总审（最多修 1 轮），然后 `codeatlas build`。
-
-## 标准工作流
-
-当用户说“按 `codeatlas` 和 `explain` skill 生成 codemap 和讲解动画”时，**直接执行到底**：
+## 两阶段全自动执行流程（一条提示词跑到底）
 
 1. **确保地图语义层就绪**：若尚无 `.codemap/regions.yaml`，先按 `codeatlas` 技能完成 `scan` → `regionize` → 顶层 `relations` 与核心区域 `notes`。
-2. **原生故事挖掘 + 三圈切分 + 接力规划**（见 [references/routes.md](references/routes.md)）。
-3. **写卡、烘焙、校验、落库**（见 [references/builder.md](references/builder.md)）：依次产出 `repo-blueprint` + `dec-01` .. `dec-0N`（N = 3..5），每张执行 `codeatlas card bake` → `codeatlas card validate -r <repo>` → `codeatlas card apply -r <repo>`。
-4. **建 1 条因果演进架构漫游**（`mode: "architecture"`，对应蓝图 → `dec-01..0N`）。
-5. **1 轮导师口吻与深度总审**（[references/reviewer.md](references/reviewer.md)），修完阻塞项后 `codeatlas build -r <repo>` 并汇报。
+2. **阶段 1 — 写 1 页设计答辩稿并内部审过**（见 [references/routes.md](references/routes.md) 与 [references/reviewer.md](references/reviewer.md) §1）：
+   - 读源码（`README`/`examples`/`docs` + 核心文件 `show --code`），写出 `.codemap/design-brief.md`；
+   - 立刻按 [references/reviewer.md](references/reviewer.md) §1 核查（重点拦截稻草人对比、骨架划错圈、漏掉真实代价或无据臆测），修定后再进入阶段 2。
+3. **阶段 2 — 批量制卡 + `validate` 自动闭环**（见 [references/builder.md](references/builder.md)）：
+   - 照审定答辩稿依次生成 `repo-blueprint` 与 `dec-01..dec-0N`；
+   - 每张卡执行：`codeatlas card bake <dir>` → `codeatlas card validate <dir> -r <repo>`（自动跑静态纯净度、数字阈值与 Chrome 几何审计）→ **按报错修复直到 `"ok": true`** → `codeatlas card apply <dir> -r <repo>`。
+4. **建 1 条架构漫游 + 终审收口**：
+   - 写入 `mode: "architecture"` 漫游；用 `scripts/reading.mjs` 抽检文字稿，按 [references/reviewer.md](references/reviewer.md) §2 做 1 轮终审（最多修 1 轮）；
+   - 执行 `codeatlas build -r <repo>` 并向用户汇报答辩稿路径与卡片清单。
 
 ## 参考文档
 
-- [references/routes.md](references/routes.md)：原生故事挖掘、三圈切分、全景总控台与状态接力规划。
-- [references/builder.md](references/builder.md)：导师白板口吻写法、引擎原子原语（`record`/`list`/`badge`/`active_edges`）、`<ex-map>` 与 `<details class="ex-quiz">` 完整范例。
-- [references/reviewer.md](references/reviewer.md)：1 轮总审门禁（重点拦截“机器念代码”、单调布局与缺失自检/术语对照）。
+- [references/routes.md](references/routes.md)：阶段 1「1 页设计答辩稿」模板、真骨架切分法、架构漫游 JSON。
+- [references/builder.md](references/builder.md)：导师口吻示范、引擎原子原语、前置追问与 `<ex-tradeoff>` / `<ex-brief>` 页面范例。
+- [references/reviewer.md](references/reviewer.md)：阶段 1 答辩稿门禁 + 阶段 2 终审门禁。
