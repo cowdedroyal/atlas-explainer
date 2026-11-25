@@ -276,7 +276,7 @@ ex-scene .ex-badge-txt.bt-del { fill: var(--ex-del); }
 ex-scene .ex-badge-txt.bt-warn { fill: var(--ex-warn); }
 ex-scene .ex-scene-cap { padding: .5rem .7rem .1rem; font-size: .86rem; line-height: 1.5; }
 ex-scene .ex-scene-cap b { display: block; font-weight: 650; color: var(--ex-fg); }
-ex-scene .ex-scene-cap span { color: var(--ex-muted); }
+ex-scene .ex-scene-cap span { color: var(--ex-muted); white-space: pre-line; }
 ex-scene .ex-scene-cap span:empty { display: none; }
 ex-scene .ex-scene-bar { display: flex; align-items: center; gap: .55rem; padding: .4rem .7rem .55rem; }
 ex-scene .ex-prev, ex-scene .ex-next {
@@ -394,6 +394,7 @@ body.ex-cinema-on { overflow: hidden !important; }
 }
 .ex-cinema-caption span {
   display: block; font: 400 clamp(15px, 1.02vw, 18px)/1.85 var(--ex-sans); color: var(--ex-fg); opacity: .88;
+  white-space: pre-line;
 }
 
 .ex-cinema-bar {

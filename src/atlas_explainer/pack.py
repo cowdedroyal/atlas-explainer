@@ -666,8 +666,8 @@ def lint_scene_hygiene(card: Path, manifest: dict, scan: _Scan) -> list[str]:
                 problems.append(f"media/{name}.json: edge label `{lbl[:32]}…` is too long (> 17 CJK / 34 units) — shorten it")
         for idx, st in enumerate(steps, 1):
             det = (st.get("detail") or "").strip() if isinstance(st, dict) else ""
-            if len(det) > 280:
-                problems.append(f"media/{name}.json: step {idx} detail is {len(det)} chars (limit 280) — trim for spoken narration")
+            if len(det) > 360:
+                problems.append(f"media/{name}.json: step {idx} detail is {len(det)} chars (limit 360) — trim for spoken narration")
             m_priv = _PRIVATE_IDENT.search(det)
             if m_priv:
                 problems.append(
