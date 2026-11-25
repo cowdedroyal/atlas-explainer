@@ -2,14 +2,28 @@
 // Per-frame QA for a step-through explainer card.
 // Usage: node qa.mjs <card/index.html> [light|dark] [width] [--max-bytes=N] [--legacy]
 // Requires Node 22+ (global WebSocket) and a local Chrome/Chromium/Edge. Set CHROME_PATH if needed.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const file = process.argv[2] && path.resolve(process.argv[2]);
 if (!file) { console.error('usage: node qa.mjs <card/index.html> [light|dark] [width]'); process.exit(2); }
 if (!fs.existsSync(file)) { console.error('QA_ERROR no such file: ' + file); process.exit(2); }
+// If the packed card uses <ex-scene>, run the dedicated scene geometry auditor (normal + Cinema mode).
+if (/<ex-scene\b/i.test(fs.readFileSync(file, 'utf8'))) {
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const candidates = [
+    path.join(here, 'audit_scene.mjs'),
+    path.resolve(here, '../../../src/atlas_explainer/kit/audit.mjs'),
+  ];
+  const auditor = candidates.find(p => fs.existsSync(p));
+  if (auditor) {
+    const r = spawnSync(process.execPath, [auditor, file], { stdio: 'inherit' });
+    process.exit(r.status ?? 1);
+  }
+}
 const theme = process.argv[3] === 'dark' ? 'dark' : 'light';
 const width = Number(process.argv[4]) || 900;
 const legacy = process.argv.includes('--legacy');

@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from .media import BakeError, bake_card, bake_names
-from .pack import card_dirs, lint_card, pack_card
+from .pack import audit_card_browser, card_dirs, lint_card, pack_card
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -16,6 +16,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("lint", help="check cards; exit 1 if any has problems")
     p.add_argument("path", nargs="+", type=Path, help="a card directory, or a directory containing card directories")
+    p.add_argument("--no-browser", action="store_true", help="skip headless Chrome geometry audit")
     p = sub.add_parser("bake", help="render animation frames and Vega-Lite charts into media/ (needs the media extra)")
     p.add_argument("path", nargs="+", type=Path)
     p.add_argument("--only", action="append", metavar="NAME",
@@ -34,10 +35,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "bake":
         return _bake(dirs, args.only, args.allow_run)
     if args.cmd == "lint":
-        report = {d.name: lint_card(d) for d in dirs}
+        report, warnings = {}, {}
+        for d in dirs:
+            errs = lint_card(d)
+            if not errs and not args.no_browser:
+                berrs, bwarns = audit_card_browser(d)
+                errs.extend(berrs)
+                if bwarns:
+                    warnings[d.name] = bwarns
+            report[d.name] = errs
         ok = not any(report.values())
-        print(json.dumps({"ok": ok, "cards": len(dirs), "problems": {k: v for k, v in report.items() if v}},
-                         indent=2))
+        payload = {"ok": ok, "cards": len(dirs), "problems": {k: v for k, v in report.items() if v}}
+        if warnings:
+            payload["warnings"] = warnings
+        print(json.dumps(payload, indent=2))
         return 0 if ok else 1
     index, problems = [], {}
     for d in dirs:

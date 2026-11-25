@@ -27,7 +27,11 @@ import copy
 import hashlib
 import json
 import math
+import os
 import re
+import shutil
+import subprocess
+import tempfile
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
@@ -41,7 +45,7 @@ from .media import stale, validate_scene
 PKG = Path(__file__).parent
 MAX_BYTES = 120_000            # the page the author writes: prose, tags, inline images; the kit is budgeted separately
 MAX_MEDIA_BYTES = 2_000_000    # baked animation/chart/narration media, inlined at pack time
-MAX_KIT_BYTES = 105_000        # v1.css + v1.js, inlined into every page (see test_pack)
+MAX_KIT_BYTES = 90_000         # v1.css + v1.js, inlined into every page (see test_pack)
 MEDIA = "media"
 MEDIA_SCHEME = "atlas-media:"
 MEDIA_TAGS = {"ex-anim": "anim", "ex-chart": "chart", "ex-scene": "scene"}
@@ -521,10 +525,90 @@ def _stale(card: Path, m: dict) -> list[str]:
     return stale(card, m)
 
 
+def _minify_css(src: str) -> str:
+    """Strip comments and redundant whitespace while leaving quoted strings and calc() expressions intact."""
+    out: list[str] = []
+    i, n = 0, len(src)
+    while i < n:
+        ch = src[i]
+        if ch in ('"', "'"):
+            q = ch
+            j = i + 1
+            while j < n and src[j] != q:
+                j += 2 if src[j] == "\\" else 1
+            out.append(src[i:j + 1])
+            i = j + 1
+        elif ch == "/" and i + 1 < n and src[i + 1] == "*":
+            end = src.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+        else:
+            out.append(ch)
+            i += 1
+    lines = [re.sub(r"[ \t]+", " ", ln.strip()) for ln in "".join(out).splitlines()]
+    text = "\n".join(ln for ln in lines if ln)
+    # Trim safe formatting spaces around punctuation outside strings without touching selectors or calc().
+    text = re.sub(r"\s*([{};,])\s*", r"\1", text)
+    return text + "\n"
+
+
+def _minify_js(src: str) -> str:
+    """Strip JS comments and leading/trailing line whitespace without corrupting strings or regex literals."""
+    out: list[str] = []
+    i, n = 0, len(src)
+    prev = ""
+    while i < n:
+        ch = src[i]
+        if ch in ('"', "'"):
+            q = ch
+            j = i + 1
+            while j < n and src[j] != q:
+                j += 2 if src[j] == "\\" else 1
+            out.append(src[i:j + 1])
+            prev = q
+            i = j + 1
+        elif ch == "/" and i + 1 < n and src[i + 1] == "/":
+            nl = src.find("\n", i + 2)
+            i = n if nl < 0 else nl
+        elif ch == "/" and i + 1 < n and src[i + 1] == "*":
+            end = src.find("*/", i + 2)
+            i = n if end < 0 else end + 2
+        elif ch == "/" and prev in ("", "(", ",", "=", ":", "[", "!", "&", "|", "?", ";", "{", "}", "\n"):
+            j = i + 1
+            in_cls = False
+            while j < n:
+                c = src[j]
+                if c == "\\":
+                    j += 2
+                    continue
+                if c == "[":
+                    in_cls = True
+                elif c == "]":
+                    in_cls = False
+                elif c == "/" and not in_cls:
+                    break
+                j += 1
+            out.append(src[i:j + 1])
+            prev = "/"
+            i = j + 1
+        else:
+            out.append(ch)
+            if not ch.isspace():
+                prev = ch
+            elif ch == "\n":
+                prev = "\n"
+            i += 1
+    lines = [ln.strip() for ln in "".join(out).splitlines()]
+    return "\n".join(ln for ln in lines if ln) + "\n"
+
+
+def _kit_text(ext: str) -> str:
+    raw = (PKG / "kit" / f"v{KIT_VERSION}.{ext}").read_text("utf-8")
+    return _minify_css(raw) if ext == "css" else _minify_js(raw)
+
+
 def kit_bytes() -> int:
     """Size of the kit as inlined: it costs every page the same, so no author is charged for it."""
-    return sum(len((PKG / "kit" / f"v{KIT_VERSION}.{ext}").read_text("utf-8").encode("utf-8"))
-               for ext in ("css", "js"))
+    return sum(len(_kit_text(ext).encode("utf-8")) for ext in ("css", "js"))
 
 
 def _authored_size(html: str, manifest: dict) -> int:
@@ -543,6 +627,121 @@ def _authored_size(html: str, manifest: dict) -> int:
     prefix += ('<meta charset="utf-8">\n'
                f'<meta http-equiv="Content-Security-Policy" content="{_csp(["\n"] if inlined else [])}">\n')
     return len((prefix + page).encode("utf-8"))
+
+
+_PRIVATE_IDENT = re.compile(r"(?<![A-Za-z0-9])_[a-z][a-z0-9_]{2,}")
+_CODE_CALL = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*\([^()]{2,}\)|\b[A-Za-z_][A-Za-z0-9_]*\([^()]*=[^()]+\)")
+
+
+def _char_units_simple(s: str) -> float:
+    return sum(1.9 if ord(ch) > 127 else 1.0 for ch in s)
+
+
+def lint_scene_hygiene(card: Path, manifest: dict, scan: _Scan) -> list[str]:
+    """Machine-checked quality gates for design-first (`blueprint`/`decision`) scene cards."""
+    kind = manifest.get("kind") if isinstance(manifest, dict) else None
+    if kind not in ("blueprint", "decision"):
+        return []
+    media, errs = load_media(card)
+    if errs:
+        return []
+    problems: list[str] = []
+    for tag, _line, name in scan.media:
+        if tag != "ex-scene" or name not in media:
+            continue
+        sc = media[name].get("scene")
+        if not isinstance(sc, dict):
+            continue
+        nodes = sc.get("nodes") or []
+        edges = sc.get("edges") or []
+        steps = sc.get("steps") or []
+        if len(nodes) >= 2 and not edges:
+            problems.append(f"media/{name}.json: scene has {len(nodes)} nodes but no edges — connect relationships with arrows")
+        lo, hi = (4, 10) if kind == "blueprint" else (6, 12)
+        if not (lo <= len(steps) <= hi):
+            problems.append(f"media/{name}.json: `{kind}` scene has {len(steps)} steps (expected {lo}–{hi})")
+        for e in edges:
+            lbl = e.get("label") if isinstance(e, dict) else None
+            if isinstance(lbl, str) and _char_units_simple(lbl.strip()) > 34.0:
+                problems.append(f"media/{name}.json: edge label `{lbl[:32]}…` is too long (> 17 CJK / 34 units) — shorten it")
+        for idx, st in enumerate(steps, 1):
+            det = (st.get("detail") or "").strip() if isinstance(st, dict) else ""
+            if len(det) > 280:
+                problems.append(f"media/{name}.json: step {idx} detail is {len(det)} chars (limit 280) — trim for spoken narration")
+            m_priv = _PRIVATE_IDENT.search(det)
+            if m_priv:
+                problems.append(
+                    f"media/{name}.json: step {idx} detail mentions private identifier `{m_priv.group(0)}` — "
+                    "keep spoken detail jargon-clean and put code symbols in node `sub` or the terminology table"
+                )
+            m_call = _CODE_CALL.search(det)
+            if m_call:
+                problems.append(
+                    f"media/{name}.json: step {idx} detail contains raw code call `{m_call.group(0)[:40]}` — "
+                    "explain the mechanism in plain speech + standard architectural term instead"
+                )
+    return problems
+
+
+def audit_card_browser(card: Path, timeout: int = 45) -> tuple[list[str], list[str]]:
+    """Run real headless Chrome geometry audit on packed <ex-scene> cards.
+
+    Returns (errors, warnings). Gracefully degrades with a warning when Node or Chrome is absent, or when
+    ATLAS_SKIP_BROWSER_QA=1 is set.
+    """
+    if os.environ.get("ATLAS_SKIP_BROWSER_QA") == "1":
+        return [], []
+    page = card / "index.html"
+    if not page.is_file():
+        return [], []
+    try:
+        html = page.read_text("utf-8")
+    except OSError:
+        return [], []
+    if "<ex-scene" not in html.lower():
+        return [], []
+    node = shutil.which("node")
+    audit_js = PKG / "kit" / "audit.mjs"
+    if not node or not audit_js.is_file():
+        return [], ["browser geometry audit skipped (Node.js or kit/audit.mjs not found)"]
+    with tempfile.TemporaryDirectory(prefix="atlas-qa-") as tmp:
+        out = Path(tmp) / "packed"
+        try:
+            pack_card(card, out)
+        except Exception as e:
+            return [f"browser geometry audit could not pack card: {e}"], []
+        try:
+            res = subprocess.run(
+                [node, str(audit_js), "--json", str(out / "index.html")],
+                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
+            )
+        except subprocess.TimeoutExpired:
+            return [], ["browser geometry audit timed out"]
+        except OSError as e:
+            return [], [f"browser geometry audit skipped ({e})"]
+    if res.returncode == 3:
+        return [], ["browser geometry audit skipped (no Chrome/Chromium/Edge found; set CHROME_PATH)"]
+    try:
+        payload = json.loads(res.stdout or "{}")
+    except json.JSONDecodeError:
+        if res.returncode == 0:
+            return [], []
+        msg = (res.stderr or res.stdout or "").strip().splitlines()[:1]
+        return [], [f"browser geometry audit could not run ({msg[0] if msg else f'exit {res.returncode}'})"]
+    if payload.get("skipped"):
+        return [], [f"browser geometry audit skipped ({payload.get('reason', 'unavailable')})"]
+    seen: list[str] = []
+    for c in payload.get("cards") or []:
+        for iss in c.get("issues") or []:
+            h = iss.get("hint") or json.dumps(iss, ensure_ascii=False)
+            if h not in seen:
+                seen.append(h)
+    if not seen:
+        return [], []
+    errors = [f"geometry: {h}" for h in seen[:12]]
+    if len(seen) > 12:
+        errors.append(f"geometry: ... and {len(seen) - 12} more visual issues (fix the above and re-run validate)")
+    return errors, []
 
 
 def lint_card(card: Path) -> list[str]:
@@ -593,6 +792,7 @@ def lint_card(card: Path) -> list[str]:
         if re.search(pat, html):
             problems.append(f"index.html: contains a {what} reference")
     problems += lint_media(card, scan)
+    problems += lint_scene_hygiene(card, manifest if isinstance(manifest, dict) else {}, scan)
     authored = _authored_size(html, manifest if isinstance(manifest, dict) else {})
     if authored > MAX_BYTES:
         problems.append(f"card content is {authored:,} bytes once packed, without the kit; the limit is {MAX_BYTES:,} "
@@ -637,8 +837,8 @@ def pack_html(html: str, manifest: dict, media: dict[str, dict] | None = None, k
     javascript: URL, an inline <script> in foreign content) cannot execute.
     """
     html = _canonical_kit_tags(html)
-    css = (PKG / "kit" / f"v{KIT_VERSION}.css").read_text("utf-8") if kit else ""
-    js = (PKG / "kit" / f"v{KIT_VERSION}.js").read_text("utf-8") if kit else ""
+    css = _kit_text("css") if kit else ""
+    js = _kit_text("js") if kit else ""
     if media is None:
         if MEDIA_SCHEME in html:
             raise ValueError("this card uses baked media; pass `media=inline_media(...)` to pack_html")

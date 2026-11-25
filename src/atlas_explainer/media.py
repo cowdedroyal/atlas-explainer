@@ -738,8 +738,8 @@ def _apply_auto_layout(raw: dict, normalized_nodes: list, raw_nodes: list, moved
     mode = str(raw.get("layout") or "").strip().lower()
     margin_x, margin_y = 36.0, 36.0
     has_edge_labels = any(isinstance(e, dict) and e.get("label") for e in (raw.get("edges") or []))
-    gap_x = 104.0 if has_edge_labels else 60.0
-    gap_y = 62.0 if has_edge_labels else 48.0
+    gap_x = 136.0 if has_edge_labels else 60.0
+    gap_y = 66.0 if has_edge_labels else 48.0
 
     entries = [(i, n, raw_nodes[i]) for i, n in enumerate(normalized_nodes)
                if isinstance(n, dict) and isinstance(raw_nodes[i], dict)]
@@ -760,7 +760,7 @@ def _apply_auto_layout(raw: dict, normalized_nodes: list, raw_nodes: list, moved
                 w, h = it["size"][0], it["size"][1]
                 nx = col_x[c] + col_w[c] / 2.0 if it["kind"] == "label" else col_x[c] + (col_w[c] - w) / 2.0
                 it["at"] = [round(nx), round(y)]
-                y += (h or 24.0) + (54.0 if has_edge_labels else 38.0)
+                y += (h or 24.0) + (68.0 if has_edge_labels else 38.0)
     elif mode == "grid":
         rows: dict[int, dict[int, tuple[dict, dict]]] = {}
         auto_col: dict[int, int] = {}
@@ -864,13 +864,13 @@ def _apply_auto_layout(raw: dict, normalized_nodes: list, raw_nodes: list, moved
         pad_y = max(sz[1], 24.0 if n.get("kind") == "label" else 0.0)
         max_x = max(max_x, at[0] + pad_x + margin_x)
         max_y = max(max_y, at[1] + pad_y + margin_y)
-    return [round(min(1320.0, max_x)), round(min(1200.0, max_y))]
+    return [round(min(1640.0, max_x)), round(min(1360.0, max_y))]
 
 
 def _curve_hits(p1: list[float], ctrl: list[float], p2: list[float], obstacles: list[tuple[float, float, float, float]]) -> int:
     hits = 0
-    for s in range(1, 8):
-        t = s / 8.0
+    for s in range(1, 24):
+        t = s / 24.0
         u = 1.0 - t
         px = u * u * p1[0] + 2 * u * t * ctrl[0] + t * t * p2[0]
         py = u * u * p1[1] + 2 * u * t * ctrl[1] + t * t * p2[1]
@@ -879,6 +879,19 @@ def _curve_hits(p1: list[float], ctrl: list[float], p2: list[float], obstacles: 
                 hits += 1
                 break
     return hits
+
+
+def _border_pt(node: dict, toward: list[float]) -> list[float]:
+    x, y = node["at"]
+    w, h = node["size"]
+    cx, cy = x + w / 2.0, y + h / 2.0
+    dx, dy = toward[0] - cx, toward[1] - cy
+    if not dx and not dy:
+        return [cx, cy]
+    sx = (w / 2.0) / abs(dx) if dx else 1e9
+    sy = (h / 2.0) / abs(dy) if dy else 1e9
+    t = min(sx, sy)
+    return [cx + dx * t, cy + dy * t]
 
 
 def _route_edges(edges: list[dict], by_id: dict[str, dict], canvas: list[float]) -> None:
@@ -911,32 +924,53 @@ def _route_edges(edges: list[dict], by_id: dict[str, dict], canvas: list[float])
         pair_seen[(u, v)] = idx + 1
         has_rev = (v, u) in dir_set
         total = pair_counts[(u, v)]
+        base_bend = 0.0
         if total > 1:
             slot = idx - (total - 1) / 2.0
-            e["bend"] = round((slot + (0.5 if has_rev else 0.0)) * 42.0)
-            continue
-        if has_rev:
-            e["bend"] = 38.0
-            continue
-        # Check if straight line cuts across an intermediate box; if so, pick the cleanest bypass arc.
+            base_bend = round((slot + (0.5 if has_rev else 0.0)) * 42.0)
+        elif has_rev:
+            base_bend = 38.0
         obstacles = []
         for oid, on in by_id.items():
             if oid in (u, v) or on.get("kind") == "label":
                 continue
             ox, oy = on["at"]
             ow, oh = on["size"]
-            obstacles.append((ox - 10.0, oy - 10.0, ox + ow + 10.0, oy + oh + 10.0))
+            obstacles.append((ox - 4.0, oy - 4.0, ox + ow + 4.0, oy + oh + 4.0))
         mid = [(cu[0] + cv[0]) / 2.0, (cu[1] + cv[1]) / 2.0]
-        if _curve_hits(cu, mid, cv, obstacles) > 0:
-            best_b, best_score = 0.0, 999
-            for b in (56.0, -56.0, 104.0, -104.0, 150.0, -150.0):
-                ctrl = [mid[0] + nx * b, mid[1] + ny * b]
-                out_pen = 0 if (16 <= ctrl[0] <= canvas[0] - 16 and 16 <= ctrl[1] <= canvas[1] - 16) else 4
-                sc = _curve_hits(cu, ctrl, cv, obstacles) + out_pen
-                if sc < best_score:
-                    best_score, best_b = sc, b
-            if best_b:
-                e["bend"] = best_b
+        init_ctrl = [mid[0] + nx * base_bend, mid[1] + ny * base_bend]
+        p1_0 = _border_pt(nu, init_ctrl if base_bend else cv)
+        p2_0 = _border_pt(nv, init_ctrl if base_bend else cu)
+        if _curve_hits(p1_0, init_ctrl, p2_0, obstacles) == 0:
+            if base_bend:
+                e["bend"] = base_bend
+            continue
+        # Straight/default curve cuts across an intermediate box: find the tightest obstacle-free bypass arc.
+        best_b, best_score, best_apex = base_bend, 999.0, None
+        mags = [28.0, 64.0, 112.0, 168.0, 232.0, 310.0, 410.0, 540.0, 680.0]
+        cands = [s * m for m in mags for s in (1.0, -1.0)]
+        for b in cands:
+            ctrl = [mid[0] + nx * b, mid[1] + ny * b]
+            p1 = _border_pt(nu, ctrl)
+            p2 = _border_pt(nv, ctrl)
+            hits = _curve_hits(p1, ctrl, p2, obstacles)
+            apex = [0.25 * p1[0] + 0.5 * ctrl[0] + 0.25 * p2[0], 0.25 * p1[1] + 0.5 * ctrl[1] + 0.25 * p2[1]]
+            neg_pen = 8.0 if (apex[0] < 48.0 or apex[1] < 24.0) else 0.0
+            grow_pen = 0.5 if (apex[0] > canvas[0] - 64.0 or apex[1] > canvas[1] - 28.0) else 0.0
+            sc = hits * 10.0 + neg_pen + grow_pen + abs(b) / 1000.0
+            if sc < best_score:
+                best_score, best_b, best_apex = sc, b, apex
+                if hits == 0 and neg_pen == 0 and grow_pen == 0:
+                    break
+        if best_b:
+            e["bend"] = round(best_b)
+            if best_apex:
+                pad_r = 76.0 if e.get("label") else 24.0
+                pad_b = 34.0 if e.get("label") else 24.0
+                if best_apex[0] + pad_r > canvas[0]:
+                    canvas[0] = round(min(1760.0, best_apex[0] + pad_r))
+                if best_apex[1] + pad_b > canvas[1]:
+                    canvas[1] = round(min(1440.0, best_apex[1] + pad_b))
 
 
 def _resolve_move_ref(mover: dict | None, target_ref, by_id: dict[str, dict], canvas: list[float]):
@@ -1140,8 +1174,8 @@ def normalize_scene(raw: dict) -> dict:
         eobj = {"from": edge.get("from"), "to": edge.get("to"), "label": lbl,
                 "dashed": bool(edge.get("dashed"))}
         if isinstance(lbl, str) and lbl.strip():
-            # Wrap long edge labels into 1–2 compact lines so pills fit cleanly inside column gaps.
-            eobj["lines"] = _wrap_units(lbl, 18.0, max_lines=2)
+            # Wrap long edge labels into 1–2 compact lines so pills sit inside column gaps with margin.
+            eobj["lines"] = _wrap_units(lbl, 14.0, max_lines=2)
         if isinstance(edge.get("bend"), (int, float)) and not isinstance(edge.get("bend"), bool):
             eobj["bend"] = float(edge["bend"])
         scene["edges"].append(eobj)

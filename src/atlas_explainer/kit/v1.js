@@ -384,7 +384,7 @@
 
     var refs = {};
     scene.nodes.forEach(function (n) {
-      var g = svgEl("g", { class: "ex-node k-" + n.kind + " t-" + n.tone + (n.dashed ? " is-dashed" : "") });
+      var g = svgEl("g", { "data-id": n.id, class: "ex-node k-" + n.kind + " t-" + n.tone + (n.dashed ? " is-dashed" : "") });
       var shape = null, fill = null, sub = null, overlay = null, clip = null, sep = null, rowsG = null, badgeG = null;
       var label = svgEl("text", { class: "ex-label", "dominant-baseline": "middle" });
       if (n.kind === "label") {
@@ -564,7 +564,11 @@
     }
 
     var edges = scene.edges.map(function (e, idx) {
-      var path = svgEl("path", { class: "ex-edge" + (e.dashed ? " ex-dashed" : ""), "marker-end": "url(#" + uid + ")" });
+      var path = svgEl("path", {
+        "data-from": typeof e.from === "string" ? e.from : "",
+        "data-to": typeof e.to === "string" ? e.to : "",
+        class: "ex-edge" + (e.dashed ? " ex-dashed" : ""), "marker-end": "url(#" + uid + ")"
+      });
       gEdges.appendChild(path);
       var labelG = null, labelBg = null, label = null;
       if (e.label) {
@@ -692,6 +696,28 @@
         visEdges.forEach(function (e) { activeSet[e.idx] = 1; });
       }
       var placedPills = [];
+      var nodeRects = [];
+      scene.nodes.forEach(function (n) {
+        if (!st.visible[n.id] || n.kind === "label") return;
+        var s = st.size[n.id], a = st.at[n.id];
+        if (s[0] > 2 && s[1] > 2) nodeRects.push({ x: a[0] + s[0] / 2, y: a[1] + s[1] / 2, w: s[0], h: s[1] });
+      });
+      function pillPenalty(cx, cy, pw, ph) {
+        var pen = 0, i, o, ox, oy;
+        for (i = 0; i < placedPills.length; i++) {
+          o = placedPills[i];
+          ox = (pw + o.w) / 2 + 4 - Math.abs(cx - o.x);
+          oy = (ph + o.h) / 2 + 3 - Math.abs(cy - o.y);
+          if (ox > 0 && oy > 0) pen += ox * oy * 2;
+        }
+        for (i = 0; i < nodeRects.length; i++) {
+          o = nodeRects[i];
+          ox = (pw + o.w) / 2 + 5 - Math.abs(cx - o.x);
+          oy = (ph + o.h) / 2 + 5 - Math.abs(cy - o.y);
+          if (ox > 0 && oy > 0) pen += ox * oy;
+        }
+        return pen;
+      }
       edges.forEach(function (e) {
         var a = endBox(e.edge.from, st), b = endBox(e.edge.to, st);
         var ca = [a.at[0] + a.size[0] / 2, a.at[1] + a.size[1] / 2];
@@ -713,8 +739,6 @@
           var showLab = visible && active;
           e.labelG.setAttribute("class", "ex-elabel-g" + (showLab ? (st.focus ? " is-active" : "") : " is-hidden"));
           if (showLab) {
-            var lx = bend ? (0.25 * p1[0] + 0.5 * ctrl[0] + 0.25 * p2[0]) : ((p1[0] + p2[0]) / 2);
-            var ly = bend ? (0.25 * p1[1] + 0.5 * ctrl[1] + 0.25 * p2[1]) : ((p1[1] + p2[1]) / 2);
             var lns = (e.edge.lines && e.edge.lines.length) ? e.edge.lines : [e.edge.label || ""];
             var maxU = 0;
             lns.forEach(function (ln) {
@@ -723,22 +747,21 @@
               if (u > maxU) maxU = u;
             });
             var pw = Math.min(W - 16, Math.max(40, Math.round(maxU * 6.4 + 16))), ph = lns.length * 14 + 6;
-            lx = Math.max(pw / 2 + 6, Math.min(W - pw / 2 - 6, lx));
-            ly = Math.max(ph / 2 + 4, Math.min(H - ph / 2 - 4, ly));
-            // De-conflict against already-placed edge pills so labels never overlap each other.
-            for (var tries = 0; tries < 6; tries++) {
-              var hit = false;
-              for (var pi = 0; pi < placedPills.length; pi++) {
-                var o = placedPills[pi];
-                if (Math.abs(lx - o.x) < (pw + o.w) / 2 + 4 && Math.abs(ly - o.y) < (ph + o.h) / 2 + 3) {
-                  ly = (ly >= o.y ? o.y + (ph + o.h) / 2 + 4 : o.y - (ph + o.h) / 2 - 4);
-                  ly = Math.max(ph / 2 + 4, Math.min(H - ph / 2 - 4, ly));
-                  hit = true;
-                  break;
-                }
+            var ts = [0.5, 0.38, 0.62, 0.28, 0.72], offs = [[0, 0], [0, -22], [0, 22], [-26, 0], [26, 0], [0, -40], [0, 40]];
+            var bestX = (p1[0] + p2[0]) / 2, bestY = (p1[1] + p2[1]) / 2, bestPen = 1e12;
+            outer: for (var oi = 0; oi < offs.length; oi++) {
+              for (var ti = 0; ti < ts.length; ti++) {
+                var t = ts[ti], u = 1 - t;
+                var cx = (bend ? (u * u * p1[0] + 2 * u * t * ctrl[0] + t * t * p2[0]) : (p1[0] * u + p2[0] * t)) + offs[oi][0];
+                var cy = (bend ? (u * u * p1[1] + 2 * u * t * ctrl[1] + t * t * p2[1]) : (p1[1] * u + p2[1] * t)) + offs[oi][1];
+                cx = Math.max(pw / 2 + 6, Math.min(W - pw / 2 - 6, cx));
+                cy = Math.max(ph / 2 + 4, Math.min(H - ph / 2 - 4, cy));
+                var pen = pillPenalty(cx, cy, pw, ph);
+                if (pen < bestPen) { bestPen = pen; bestX = cx; bestY = cy; }
+                if (pen === 0) break outer;
               }
-              if (!hit) break;
             }
+            var lx = bestX, ly = bestY;
             placedPills.push({ x: lx, y: ly, w: pw, h: ph });
             e.labelBg.setAttribute("x", lx - pw / 2);
             e.labelBg.setAttribute("y", ly - ph / 2);

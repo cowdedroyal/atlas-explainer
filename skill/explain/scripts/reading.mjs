@@ -73,9 +73,36 @@ try {
   const expr = '(' + function () {
     const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
     const clen = (s) => [...String(s || '').replace(/\s+/g, '')].length;
-    const out = { title: document.title, lead: '', symbols: '', figures: [] };
+    const out = { title: document.title, lead: '', symbols: '', figures: [], extras: [] };
     const lead = document.querySelector('.ex-lead'); if (lead) out.lead = clean(lead.innerText);
     const sym = document.querySelector('.symbols'); if (sym) out.symbols = clean(sym.innerText);
+    document.querySelectorAll('ex-scene').forEach((sc, si) => {
+      if (!sc.__scene) return;
+      const svg = sc.querySelector('svg');
+      const steps = [];
+      for (let idx = 0; idx < sc.__scene.count; idx++) {
+        sc.__scene.go(idx);
+        const tx = sc.__scene.text(idx) || {};
+        const bt = clean(tx.title), dt = clean(tx.detail);
+        const labels = [];
+        if (svg) {
+          svg.querySelectorAll('.ex-node:not(.is-hidden):not(.is-dim) text, .ex-elabel-g:not(.is-hidden) text').forEach(t => {
+            if (getComputedStyle(t).display === 'none') return;
+            const s = clean(t.textContent);
+            if (s) labels.push(s);
+          });
+        }
+        const sents = dt.split(/[。！？；]/).map(x => x.trim()).filter(Boolean);
+        steps.push({ k: idx + 1, title: bt, detail: dt, rail: '', labels: labels.slice(0, 60),
+          chars: clen(dt), sentences: sents.length,
+          maxSentence: sents.reduce((m, x) => Math.max(m, clen(x)), 0) });
+      }
+      out.figures.push({ id: sc.getAttribute('src') || ('scene-' + (si + 1)), aria: sc.getAttribute('caption') || '', steps });
+    });
+    document.querySelectorAll('ex-brief, ex-tradeoff, ex-plumbing, details.ex-quiz, table').forEach(el => {
+      const txt = clean(el.innerText);
+      if (txt) out.extras.push('[' + el.tagName.toLowerCase() + '] ' + txt);
+    });
     document.querySelectorAll('figure.stepper').forEach(fig => {
       const svg = fig.querySelector('svg.dia');
       const inputs = [...fig.querySelectorAll('input.st')];
@@ -144,11 +171,16 @@ try {
     f.steps.forEach(s => {
       lines.push('### 第 ' + s.k + ' 步：' + s.title);
       lines.push('- 说明：' + s.detail);
-      lines.push('- 图下事实行：' + s.rail);
+      if (s.rail) lines.push('- 图下事实行：' + s.rail);
       if (s.labels.length) lines.push('- 图中标签：' + s.labels.join(' · '));
       lines.push('');
     });
   });
+  if (d.extras && d.extras.length) {
+    lines.push('## 页面补充（设计简报 / 权衡 / 术语表 / 自测）', '');
+    d.extras.forEach(x => lines.push('- ' + x));
+    lines.push('');
+  }
   if (statsOnly) console.log(JSON.stringify(stats));
   else console.log(lines.join('\n'));
 } catch (e) { console.error('READING_ERROR', e.message); process.exitCode = 2; }

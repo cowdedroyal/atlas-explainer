@@ -137,7 +137,7 @@ def test_pack_carries_the_scene_as_data(tmp_path):
     html = (tmp_path / "out" / "index.html").read_text("utf-8")
     assert 'id="atlas-media-registry"' in html and '"kind":"scene"' in html
     assert "data:image/" not in html.split('id="atlas-media-registry"')[1].split("</script>")[0]
-    assert len(html) < 110_000          # the inlined kit dominates a one-page card
+    assert len(html) < 90_000           # the inlined kit dominates a one-page card
 
 
 def test_packed_kit_keeps_scene_input_and_bar_label_guards(tmp_path):
@@ -287,7 +287,7 @@ def test_card_schema_accepts_design_metadata(tmp_path):
     bake_card(d)
     manifest = {
         **MANIFEST,
-        "kind": "decision",
+        "kind": "drilldown",
         "context": {
             "role": "核心调度 · 状态管理",
             "problem": "直接传全量历史会导致上下文溢出",
@@ -360,3 +360,70 @@ def test_long_row_auto_wraps_and_bidirectional_edges_curve_apart():
     # Dynamic status badges normalized cleanly.
     assert scene["steps"][0]["badge"]["a"] == {"text": "✓ 放行", "tone": "ok"}
     assert scene["steps"][1]["badge"]["b"] == {"text": "⏸ 背压暂停", "tone": "warn"}
+
+
+def test_lint_scene_hygiene_catches_private_idents_raw_calls_and_missing_edges(tmp_path):
+    d = card(tmp_path)
+    manifest = yaml.safe_load((d / "card.yaml").read_text("utf-8"))
+    manifest["kind"] = "decision"
+    (d / "card.yaml").write_text(yaml.safe_dump(manifest, allow_unicode=True), "utf-8")
+    scene_source(d, text=yaml.safe_dump({
+        "layout": "split",
+        "nodes": [
+            {"id": "a", "side": "left", "kind": "record", "text": "节点 A", "rows": ["k: v"]},
+            {"id": "b", "side": "right", "kind": "record", "text": "节点 B", "rows": ["k: v"]},
+        ],
+        "edges": [],
+        "steps": [
+            {"title": "1. 步一", "detail": "这里直接口播私有字段 _remove_request 了。"},
+            {"title": "2. 步二", "detail": "这里调用了 runner.run(agent=a, max_turns=10) 表达式。"},
+        ],
+    }, allow_unicode=True))
+    bake_card(d)
+    errs = lint_card(d)
+    joined = "\n".join(errs)
+    assert "no edges" in joined
+    assert "expected 6–12" in joined
+    assert "_remove_request" in joined
+    assert "raw code call" in joined
+
+
+def test_browser_geometry_audit_catches_real_overlap_and_passes_clean_scene(tmp_path):
+    from atlas_explainer.pack import audit_card_browser
+
+    # 1. Clean auto-layout scene passes Chrome audit.
+    clean_dir = card(tmp_path / "clean")
+    scene_source(clean_dir, text=yaml.safe_dump({
+        "layout": "split",
+        "nodes": [
+            {"id": "a", "side": "left", "kind": "record", "text": "请求对象", "rows": ["url: /page/1"]},
+            {"id": "b", "side": "right", "kind": "record", "text": "调度队列", "rows": ["size: 1"]},
+        ],
+        "edges": [{"from": "a", "to": "b", "label": "去重入队"}],
+        "steps": [
+            {"title": "1. 入队前", "detail": "先构造请求对象。", "focus": ["a"]},
+            {"title": "2. 入队后", "detail": "去重后写入调度队列。", "focus": ["a", "b"]},
+        ],
+    }, allow_unicode=True))
+    bake_card(clean_dir)
+    errs, warns = audit_card_browser(clean_dir)
+    if warns and any("skipped" in w for w in warns):
+        pytest.skip("Chrome/Node not available")
+    assert errs == []
+
+    # 2. Intentionally overlapping manual-coordinate nodes MUST be caught.
+    bad_dir = card(tmp_path / "bad")
+    scene_source(bad_dir, text=yaml.safe_dump({
+        "size": [600, 300],
+        "nodes": [
+            {"id": "a", "kind": "box", "at": [40, 40], "size": [200, 80], "text": "节点甲"},
+            {"id": "b", "kind": "box", "at": [100, 60], "size": [200, 80], "text": "节点乙"},
+        ],
+        "steps": [
+            {"title": "1. 重叠", "detail": "两个节点故意叠在一起。"},
+            {"title": "2. 继续", "detail": "依然叠在一起。"},
+        ],
+    }, allow_unicode=True))
+    bake_card(bad_dir)
+    errs, _ = audit_card_browser(bad_dir)
+    assert any("overlap" in e for e in errs), f"expected overlap error, got: {errs}"
