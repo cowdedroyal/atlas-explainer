@@ -46,11 +46,15 @@
 ## 一张讲解卡如何变成离线安全单页
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false, "padding": 20}}}%%
 flowchart LR
-  Src["card.yaml + index.html\n+ media/scenes/*.yaml / *.vl.json"] --> Bake["atlas-explainer bake\n烘焙活体场景、双主题 Vega 图表与雪碧图"]
-  Bake --> Lint["atlas-explainer lint\n零外链、禁作者 JS、\n120 KB 内容与 100 KB 套件预算门禁"]
-  Lint --> Pack["atlas-explainer pack\n内联套件 + 媒体注册表 +\n按脚本哈希签发 CSP（无需 unsafe-eval）"]
-  Pack --> Host["Code Atlas 阅读层\n<iframe sandbox='allow-scripts'>\npostMessage 主题 / 帧同步 / 上下集切换"]
+  Src["card.yaml + HTML<br/>场景与图表源码"]
+  Bake["bake<br/>烘焙 SVG 与雪碧图"]
+  Lint["lint<br/>零外链与体积门禁"]
+  Pack["pack<br/>内联套件与 CSP"]
+  Host["Code Atlas 阅读层<br/>沙箱 Iframe 播放"]
+
+  Src --> Bake --> Lint --> Pack --> Host
 ```
 
 每张 **讲解卡** 都是 `.codemap/explainers/<id>/` 下的一个紧凑目录：

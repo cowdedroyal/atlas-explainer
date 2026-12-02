@@ -46,11 +46,15 @@ Any card with a scene or stepper gets a **Cinema Mode** (`放映`) with synchron
 ## How a Card Travels from YAML to Sandbox
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false, "padding": 20}}}%%
 flowchart LR
-  Src["card.yaml + index.html\n+ media/scenes/*.yaml / *.vl.json"] --> Bake["atlas-explainer bake\nRender scenes, Vega-Lite SVGs & sprites"]
-  Bake --> Lint["atlas-explainer lint\nZero external URLs, no author JS,\n120 KB content & 100 KB kit caps"]
-  Lint --> Pack["atlas-explainer pack\nInline kit + media registry +\nhash-based CSP (no unsafe-eval)"]
-  Pack --> Host["Code Atlas Reading Layer\n<iframe sandbox='allow-scripts'>\npostMessage theme / step / nav"]
+  Src["card.yaml + HTML<br/>Scenes & Charts"]
+  Bake["bake<br/>SVG & Sprites"]
+  Lint["lint<br/>Zero-URL & Budget"]
+  Pack["pack<br/>Inline Kit + CSP"]
+  Host["Code Atlas Viewer<br/>Sandboxed Iframe"]
+
+  Src --> Bake --> Lint --> Pack --> Host
 ```
 
 A **card** is a small directory under `.codemap/explainers/<id>/`:
