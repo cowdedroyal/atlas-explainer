@@ -1,0 +1,1 @@
+{"anchor": "0d4071ad0898946191b814ea4ba283d5c84a5252", "at": "2026-12-02T14:34:35", "id": "examples/media-showcase/card.yaml", "run": "run-20261202-143435", "text": "端到端主角示例的清单：`media-showcase` 使用 kit 1，挂两个流水线文件锚点，页面里的场景与图表数据均标为示意数据。它的 `bake.yaml` 与 `media/` 目录构成烘焙器的真实输入。"}

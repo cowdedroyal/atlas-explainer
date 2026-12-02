@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>★ 1. 场景不烧成图：把讲解编译成可校验状态机</title>
+  <link rel="stylesheet" href="atlas-kit:1.css">
+</head>
+<body>
+  <ex-map><span>0. 全景链路</span><i>→</i><span class="on">★ 1. 活体场景</span><i>→</i><span>2. 雪碧刹车</span><i>→</i><span>3. 双闸隔离</span></ex-map>
+  <p class="ex-lead">五个点击里，A-1001 的标签和位置一路在变。要是每帧烤成一张图片，文字还能搜索、换主题、停下来讲吗？</p>
+  <ex-scene src="atlas-media:decision" source="illustrative" caption="media-showcase 的 stages 场景：同一行数据被编译成可按点击重放的状态机。"></ex-scene>
+  <ex-tradeoff>
+    <ex-alt label="平庸做法：每帧画一张 SVG 或 GIF，或者把动画录成视频">文字被烤进像素，主题、字号、搜索和翻译都丢了。作者改一句中文还得重排坐标，读者也没法停在某一步细看。</ex-alt>
+    <ex-pick label="本仓破局：编译可重放的状态机数据 [有据：src/atlas_explainer/media.py:544-558,1224-1448]">作者写 nodes、edges 和 patch/append/badge，<code>normalize_scene</code> 补齐尺寸与逐帧状态，<code>validate_scene</code> 挡住空点击，浏览器按帧重放 SVG。<b>真实代价</b>：[有据：src/atlas_explainer/media.py:551-558] 场景被限到 40 节点、60 边、12 步，自动布局是启发式；[有据：src/atlas_explainer/pack.py:747-805] 真几何还得靠 Chrome，缺浏览器只能降级为警告。</ex-pick>
+  </ex-tradeoff>
+  <h3>面试被追问也不卡壳</h3>
+  <details class="ex-quiz">
+    <summary>追问 1：浏览器跳到第 4 帧时，靠什么保证 A-1001 的标签不会退回 category=(empty)？</summary>
+    <p>看 <a href="atlas://src/atlas_explainer/media.py#normalize_scene">normalize_scene</a> 编出的 scene.steps，再看 v1.js 的 stateAt(k) 从 0 到 k 逐帧叠加 sub。它每帧从初值重放，不用反向撤销补丁，所以标签不会串帧。</p>
+  </details>
+  <details class="ex-quiz">
+    <summary>追问 2：自动布局通过了 validate_scene，是不是就保证全屏放映里文字不重叠？</summary>
+    <p>不是。静态校验只看坐标和字段，<a href="atlas://src/atlas_explainer/pack.py#audit_card_browser">audit_card_browser</a> 还会临时打包并调用 <a href="atlas://src/atlas_explainer/kit/audit.mjs#AUDIT_FN">AUDIT_FN</a>，用真实 Chrome 逐帧量 normal 与 cinema 两种几何。</p>
+  </details>
+  <ex-brief>
+    <div><b>改代码找哪儿</b><span>编译入口看 <a href="atlas://src/atlas_explainer/media.py#normalize_scene">normalize_scene</a>，契约看 <a href="atlas://src/atlas_explainer/media.py#validate_scene">validate_scene</a>，落盘看 <a href="atlas://src/atlas_explainer/media.py#bake_scene">bake_scene</a>。</span></div>
+    <div><b>容易踩的坑</b><span>① 场景硬限 40 节点、60 边、12 步，别把长文章塞进图里。② 没有 Chrome 时几何审计只发 warning，CI 要单独盯。③ 改了 scenes YAML 必须重烘焙，否则 sources 哈希会让 lint 判过期。</span></div>
+  </ex-brief>
+  <script src="atlas-kit:1.js"></script>
+</body>
+</html>

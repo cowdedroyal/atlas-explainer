@@ -1,0 +1,33 @@
+# An explainer card. Written via `codeatlas card apply`.
+kit: 1
+id: dec-01
+kind: decision
+title: ★ 1. 场景不烧成图：把讲解编译成可校验状态机
+questions:
+- 五个点击里，A-1001 的标签和位置一路在变。要是每帧烤成一张图片，文字还能搜索、换主题、停下来讲吗？
+summary: 作者只写节点和逐帧差异，烘焙器把场景编成几 KB 的状态机数据，浏览器按点击重放。
+anchors:
+- src/atlas_explainer/media.py#normalize_scene
+- src/atlas_explainer/media.py#_apply_auto_layout
+- src/atlas_explainer/media.py#_route_edges
+- src/atlas_explainer/media.py#validate_scene
+- src/atlas_explainer/media.py#bake_scene
+- README.md#atlas-explainer/Neural narration
+- src/atlas_explainer/media.py#SCENE_MAX_STEPS
+- src/atlas_explainer/pack.py#audit_card_browser
+- src/atlas_explainer/kit/audit.mjs#AUDIT_FN
+tags:
+- decision
+language: zh
+anchor_hashes:
+  src/atlas_explainer/media.py#normalize_scene: 545b77cbd5a6ee6b
+  src/atlas_explainer/media.py#_apply_auto_layout: 6e7207032cebfeb8
+  src/atlas_explainer/media.py#_route_edges: 8858a6325a7fce59
+  src/atlas_explainer/media.py#validate_scene: 51803e4c86ac80b5
+  src/atlas_explainer/media.py#bake_scene: 84de23bc2f036e8d
+  README.md#atlas-explainer/Neural narration: 2d19a862e14383ca
+  src/atlas_explainer/media.py#SCENE_MAX_STEPS: 834882b479f86d9e
+  src/atlas_explainer/pack.py#audit_card_browser: 2bd07255ea4ab938
+  src/atlas_explainer/kit/audit.mjs#AUDIT_FN: ad2a191ea0e64261
+run: run-20261202-145508
+at: '2026-12-02T14:55:08'

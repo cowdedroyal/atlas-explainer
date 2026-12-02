@@ -1,0 +1,2 @@
+{"anchor": "f3f7d79188003ff2", "at": "2026-12-02T14:34:35", "id": "tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes", "run": "run-20261202-143435", "text": "核对 CSP 的脚本哈希集合与打包器实际写入的每段脚本逐字一致；作者私加的内联脚本不会被顺手加进白名单。"}
+{"anchor": "0386d2b588024e73", "at": "2026-12-02T14:34:35", "id": "tests/test_scenes.py#test_browser_geometry_audit_catches_real_overlap_and_passes_clean_scene", "run": "run-20261202-143435", "text": "给几何审计设定验收边界：自动布局的干净场景必须通过，手动制造节点重叠的场景必须报告 `overlap`，避免审计器只会放行或只会报错。"}

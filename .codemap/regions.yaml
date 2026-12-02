@@ -1,0 +1,47 @@
+# Logical regions of this repository. Written by agents via `codeatlas apply`; review like code.
+regions:
+- id: authoring-workflow
+  name: 讲解生产编排入口
+  role: interface
+  responsibility: 把作者的 bake、lint、pack 命令与卡片目录收成统一入口，并输出机器可读结果。
+  parent: null
+- id: media-baking
+  name: 媒体烘焙与场景编译
+  role: core
+  responsibility: 把作者写的场景、图表与动画源编译成带来源哈希的离线媒体清单。
+  parent: null
+- id: safety-contract
+  name: 卡片安全契约
+  role: core
+  responsibility: 校验卡片清单、HTML 与烘焙媒体，拒绝外链、动态代码和过期素材。
+  parent: null
+- id: browser-kit
+  name: 读者侧交互组件
+  role: presentation
+  responsibility: 在打包后的页面里绘制表格、场景、图表、步进、语音放映并和宿主同步主题与高度。
+  parent: null
+- id: author-examples
+  name: 示范卡片与烘焙素材
+  role: state
+  responsibility: 提供可烘焙的卡片、场景、图表、雪碧图和配置样本，作为工具链的端到端输入。
+  parent: null
+- id: agent-skill
+  name: 讲解 agent 工作流
+  role: tooling
+  responsibility: 规定 agent 如何制作、校验和复述逐帧讲解卡，并附带参考规范。
+  parent: null
+- id: verification-tools
+  name: 浏览器与几何验证
+  role: tooling
+  responsibility: 用 Python 测试和 Chrome 几何回放守住安全、媒体、口播和布局契约。
+  parent: null
+- id: quality-benchmarks
+  name: 讲解质量盲测基准
+  role: tooling
+  responsibility: 记录讲解卡的闭卷问答、评分与模型对照结果，驱动讲解规范迭代。
+  parent: null
+- id: project-foundation
+  name: 项目契约与发布基础
+  role: foundation
+  responsibility: 提供依赖入口、清单格式、Vega 运行时、许可证和静态站点构建配置。
+  parent: null

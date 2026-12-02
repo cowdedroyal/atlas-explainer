@@ -1,0 +1,12 @@
+{"at": "2026-12-02T14:34:35", "changes": {"assign": 15, "notes": 23, "regions": 9, "relations": 17, "tours": 0}, "intent": "regionize", "run": "run-20261202-143435", "state": {"assigned": 51, "regions": 9, "unassigned": 0}}
+{"at": "2026-12-02T14:35:40", "changes": {"assign": 0, "notes": 0, "regions": 0, "relations": 3, "tours": 0}, "intent": "link", "run": "run-20261202-143540", "state": {"assigned": 51, "regions": 9, "unassigned": 0}}
+{"at": "2026-12-02T14:53:01", "changes": {"cards": 1}, "intent": "card", "run": "run-20261202-145301"}
+{"at": "2026-12-02T14:53:01", "changes": {"cards": 1}, "intent": "card", "run": "run-20261202-145301"}
+{"at": "2026-12-02T14:53:02", "changes": {"cards": 1}, "intent": "card", "run": "run-20261202-145302"}
+{"at": "2026-12-02T14:53:02", "changes": {"cards": 1}, "intent": "card", "run": "run-20261202-145302"}
+{"at": "2026-12-02T14:53:02", "changes": {"assign": 0, "notes": 0, "regions": 0, "relations": 0, "tours": 1}, "intent": "compile-architecture-tour", "run": "run-20261202-145302-2", "state": {"assigned": 51, "regions": 9, "unassigned": 0}}
+{"at": "2026-12-02T14:55:08", "changes": {"cards": 1}, "intent": "card", "run": "run-20261202-145508"}
+{"at": "2026-12-02T14:55:08", "changes": {"cards": 1}, "intent": "card", "run": "run-20261202-145508"}
+{"at": "2026-12-02T14:55:08", "changes": {"cards": 1}, "intent": "card", "run": "run-20261202-145508"}
+{"at": "2026-12-02T14:55:08", "changes": {"cards": 1}, "intent": "card", "run": "run-20261202-145508"}
+{"at": "2026-12-02T14:55:08", "changes": {"assign": 0, "notes": 0, "regions": 0, "relations": 0, "tours": 1}, "intent": "compile-architecture-tour", "run": "run-20261202-145508-2", "state": {"assigned": 51, "regions": 9, "unassigned": 0}}

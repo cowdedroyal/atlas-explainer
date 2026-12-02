@@ -3,6 +3,8 @@
 Explainer cards for [Code Atlas](https://github.com/cowdedroyal/code-atlas): visual answers to "I don't understand this part of the code",
 kept in the repository so the next reader doesn't have to ask again.
 
+Live Code Atlas map of this repository: https://cowdedroyal.github.io/atlas-explainer/
+
 A **card** is a small directory under `.codemap/explainers/<id>/`:
 
 ```text

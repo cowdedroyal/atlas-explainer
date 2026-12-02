@@ -1,0 +1,1794 @@
+{
+ "kind": "scene",
+ "id": "decision",
+ "scene": {
+  "size": [
+   718,
+   396
+  ],
+  "nodes": [
+   {
+    "id": "source",
+    "kind": "box",
+    "at": [
+     93,
+     36
+    ],
+    "size": [
+     136,
+     62.0
+    ],
+    "text": "stages.yaml",
+    "sub": "4 nodes / 5 steps",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "pipeline",
+    "kind": "record",
+    "at": [
+     36,
+     166
+    ],
+    "size": [
+     250.0,
+     160.0
+    ],
+    "text": "compile",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "stage",
+      "v": "作者稿",
+      "tone": "default",
+      "lines": [
+       "作者稿"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "row",
+      "v": "category=(empty)",
+      "tone": "default",
+      "lines": [
+       "category=(empty)"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "steps",
+      "v": "5",
+      "tone": "default",
+      "lines": [
+       "5"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "nodes",
+      "v": "4",
+      "tone": "default",
+      "lines": [
+       "4"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "row",
+    "kind": "chip",
+    "at": [
+     509,
+     36
+    ],
+    "size": [
+     96,
+     42.0
+    ],
+    "text": "A-1001",
+    "sub": "[24, 100]",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "evidence",
+    "kind": "list",
+    "at": [
+     432,
+     146
+    ],
+    "size": [
+     250.0,
+     214.0
+    ],
+    "text": "state log",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": null,
+      "v": "stage 0: 等分类",
+      "tone": "default",
+      "lines": [
+       "stage 0: 等分类"
+      ],
+      "stacked": false
+     }
+    ]
+   }
+  ],
+  "edges": [
+   {
+    "from": "source",
+    "to": "pipeline",
+    "label": "读入",
+    "dashed": false,
+    "lines": [
+     "读入"
+    ]
+   },
+   {
+    "from": "pipeline",
+    "to": "row",
+    "label": "重放",
+    "dashed": false,
+    "lines": [
+     "重放"
+    ]
+   },
+   {
+    "from": "pipeline",
+    "to": "evidence",
+    "label": "留痕",
+    "dashed": false,
+    "lines": [
+     "留痕"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "title": "作者只交差异，不交五张位图",
+    "detail": "先看 `stages.yaml` 有多克制。四个节点里只有一个 chip 叫 A-1001，三个 box 是 clean、index、split，两条边串起流水线。五步只写 show、move 和 sub，比如把 row 挪到 [200, 100] 时顺手改成 category=shoes。文字还留在 YAML 里，没被烤进像素，这一步后面才谈得上搜索和换主题。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "source",
+     "pipeline"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "badge": {
+     "source": {
+      "text": "✎ 作者稿",
+      "tone": "accent"
+     }
+    },
+    "active_edges": [
+     0
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#normalize_scene",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#normalize_scene",
+       "call": "scene = normalize_scene(raw)",
+       "gist": "把作者省略的形状和逐帧差异补成统一场景",
+       "in": [
+        {
+         "var": "raw",
+         "rows": [
+          {
+           "k": "size",
+           "v": "[700, 250]"
+          },
+          {
+           "k": "nodes",
+           "v": "4 nodes",
+           "sub": [
+            [
+             "row",
+             "'chip A-1001'"
+            ],
+            [
+             "clean",
+             "'box clean'"
+            ],
+            [
+             "index",
+             "'box index'"
+            ],
+            [
+             "split",
+             "'box split'"
+            ]
+           ]
+          },
+          {
+           "k": "edges",
+           "v": "2 edges",
+           "sub": [
+            [
+             "clean_to_index",
+             "{'from': 'clean', 'to': 'index'}"
+            ],
+            [
+             "index_to_split",
+             "{'from': 'index', 'to': 'split'}"
+            ]
+           ]
+          },
+          {
+           "k": "steps",
+           "v": "5 steps",
+           "sub": [
+            [
+             "step0",
+             "'A row arrives with an empty category'"
+            ],
+            [
+             "step1",
+             "'clean fills it in from the label'"
+            ],
+            [
+             "step2",
+             "'index gives the row an id'"
+            ],
+            [
+             "step3",
+             "'split reads the place from a mapping table'"
+            ],
+            [
+             "step4",
+             "'Four stages, three changes'"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "scene",
+         "rows": [
+          {
+           "k": "size",
+           "v": "[700, 250]"
+          },
+          {
+           "k": "nodes",
+           "v": "4 nodes",
+           "sub": [
+            [
+             "row",
+             "'chip A-1001 at [24, 100]'"
+            ],
+            [
+             "clean",
+             "'box clean at [196, 88]'"
+            ],
+            [
+             "index",
+             "'box index at [362, 88]'"
+            ],
+            [
+             "split",
+             "'box split at [528, 88]'"
+            ]
+           ]
+          },
+          {
+           "k": "edges",
+           "v": "2 edges",
+           "sub": [
+            [
+             "clean_to_index",
+             "{'from': 'clean', 'to': 'index'}"
+            ],
+            [
+             "index_to_split",
+             "{'from': 'index', 'to': 'split'}"
+            ]
+           ]
+          },
+          {
+           "k": "steps",
+           "v": "5 steps",
+           "sub": [
+            [
+             "step1_move",
+             "{'row': [200, 100]}"
+            ],
+            [
+             "step2_move",
+             "{'row': [366, 100]}"
+            ],
+            [
+             "step3_move",
+             "{'row': [532, 100]}"
+            ]
+           ],
+           "mark": true
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "先读出节点、边和五步",
+         "target": "src/atlas_explainer/media.py#normalize_scene",
+         "lines": [
+          1231,
+          1231
+         ],
+         "reads": [
+          "nodes",
+          "edges",
+          "steps"
+         ],
+         "writes": [
+          "nodes"
+         ]
+        },
+        {
+         "text": "给场景建立统一空壳",
+         "target": "src/atlas_explainer/media.py#normalize_scene",
+         "lines": [
+          1228,
+          1228
+         ],
+         "reads": [
+          "size"
+         ],
+         "writes": [
+          "size"
+         ]
+        },
+        {
+         "text": "把每步变化编进场景",
+         "target": "src/atlas_explainer/media.py#normalize_scene",
+         "lines": [
+          1447,
+          1447
+         ],
+         "reads": [
+          "steps"
+         ],
+         "writes": [
+          "steps"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "patch 和 append 变成一步一份完整快照",
+    "detail": "`normalize_scene` 最贴心的活儿是替读者记账。作者写 patch，它就复制上一份 rows，找到同一个键改成新值。写 append，它把新行接在清单末尾。于是每一步都带着当时完整的画面，点回上一帧不用靠反向补丁猜。stage 场景虽用 move 和 sub，同一套 cur_rows 记账也让活体清单能长大。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "pipeline"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "pipeline": [
+      {
+       "k": "stage",
+       "v": "编译增量",
+       "tone": "ok",
+       "lines": [
+        "编译增量"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "row",
+       "v": "category=shoes",
+       "tone": "ok",
+       "lines": [
+        "category=shoes"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "steps",
+       "v": "2",
+       "tone": "ok",
+       "lines": [
+        "2"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "nodes",
+       "v": "4",
+       "tone": "default",
+       "lines": [
+        "4"
+       ],
+       "stacked": false
+      }
+     ],
+     "evidence": [
+      {
+       "k": null,
+       "v": "stage 0: 等分类",
+       "tone": "default",
+       "lines": [
+        "stage 0: 等分类"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 1: patch 编译",
+       "tone": "accent",
+       "lines": [
+        "stage 1: patch 编译"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "pipeline": {
+      "text": "↻ 增量编译",
+      "tone": "accent"
+     }
+    },
+    "code": {
+     "target": "src/atlas_explainer/media.py#normalize_scene",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#normalize_scene",
+       "call": "scene = normalize_scene(raw)",
+       "gist": "把增量编辑累积成逐帧可读的完整行状态",
+       "in": [
+        {
+         "var": "steps",
+         "rows": [
+          {
+           "k": "patch",
+           "v": "{'pipeline': {'row': 'category=shoes'}}"
+          },
+          {
+           "k": "append",
+           "v": "{'evidence': 'stage 1: patch 编译'}"
+          }
+         ],
+         "type": "list"
+        },
+        {
+         "var": "cur_rows",
+         "rows": [
+          {
+           "k": "pipeline",
+           "v": "[{'k': 'row', 'v': 'category=(empty)', 'tone': 'default'}]"
+          },
+          {
+           "k": "evidence",
+           "v": "[{'k': 'v', 'v': 'stage 0: 等分类', 'tone': 'default'}]"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "node_kinds",
+         "rows": [
+          {
+           "k": "pipeline",
+           "v": "'record'"
+          },
+          {
+           "k": "evidence",
+           "v": "'list'"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "cur_rows",
+         "rows": [
+          {
+           "k": "pipeline",
+           "v": "[{'k': 'row', 'v': 'category=shoes', 'tone': 'ok'}]",
+           "mark": true
+          },
+          {
+           "k": "evidence",
+           "v": "[{'k': 'v', 'v': 'stage 0: 等分类', 'tone': 'default'}, {'k': 'v', 'v': 'stage 1: patch 编译', 'tone': 'accent'}]"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "compiled_step_rows",
+         "rows": [
+          {
+           "k": "rows",
+           "v": "1 compiled step",
+           "sub": [
+            [
+             "pipeline",
+             "[{'k': 'row', 'v': 'category=shoes', 'tone': 'ok'}]"
+            ],
+            [
+             "evidence",
+             "[{'k': 'v', 'v': 'stage 1: patch 编译', 'tone': 'accent'}]"
+            ]
+           ]
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "steps": [
+        {
+         "text": "读本步 patch 并复制旧行",
+         "target": "src/atlas_explainer/media.py#normalize_scene",
+         "lines": [
+          1264,
+          1264
+         ],
+         "reads": [
+          "patch",
+          "pipeline"
+         ],
+         "writes": [
+          "pipeline"
+         ]
+        },
+        {
+         "text": "命中行就改值和色调",
+         "target": "src/atlas_explainer/media.py#normalize_scene",
+         "lines": [
+          1278,
+          1278
+         ],
+         "reads": [
+          "patch"
+         ],
+         "writes": [
+          "pipeline"
+         ]
+        },
+        {
+         "text": "append 把新清单项接上",
+         "target": "src/atlas_explainer/media.py#normalize_scene",
+         "lines": [
+          1290,
+          1290
+         ],
+         "reads": [
+          "append",
+          "pipeline"
+         ],
+         "writes": [
+          "evidence"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "没写坐标时，烘焙器自己排格子",
+    "detail": "stages 这张老示例手写了坐标，所以 size 直接照抄 [700, 250]。可一旦作者写 layout 而省掉 at，`_apply_auto_layout` 就会按 flow、grid、layers 或 split 把没坐标的节点放进格子。会移动的 chip 还会被留到底部单独排，免得它压住主流水线。等价的浏览器端坐标，省的是作者反复量像素的时间。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "source",
+     "pipeline"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "pipeline": [
+      {
+       "k": "stage",
+       "v": "自动布局",
+       "tone": "ok",
+       "lines": [
+        "自动布局"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "row",
+       "v": "category=shoes",
+       "tone": "ok",
+       "lines": [
+        "category=shoes"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "steps",
+       "v": "3",
+       "tone": "ok",
+       "lines": [
+        "3"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "nodes",
+       "v": "4",
+       "tone": "default",
+       "lines": [
+        "4"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "active_edges": [
+     0
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#_apply_auto_layout",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#_apply_auto_layout",
+       "call": "scene[\"size\"] = _apply_auto_layout(raw, scene[\"nodes\"], nodes, moved_ids)",
+       "gist": "按布局模式给缺省节点算坐标和画布",
+       "in": [
+        {
+         "var": "raw",
+         "rows": [
+          {
+           "k": "layout",
+           "v": "''"
+          },
+          {
+           "k": "size",
+           "v": "[700, 250]"
+          },
+          {
+           "k": "edges",
+           "v": "2 edges without labels",
+           "sub": [
+            [
+             "clean_to_index",
+             "{'from': 'clean', 'to': 'index'}"
+            ],
+            [
+             "index_to_split",
+             "{'from': 'index', 'to': 'split'}"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "scene",
+         "rows": [
+          {
+           "k": "nodes",
+           "v": "4 normalized nodes",
+           "sub": [
+            [
+             "row",
+             "'chip at [24, 100]'"
+            ],
+            [
+             "clean",
+             "'box at [196, 88]'"
+            ],
+            [
+             "index",
+             "'box at [362, 88]'"
+            ],
+            [
+             "split",
+             "'box at [528, 88]'"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "moved_ids",
+         "rows": [
+          {
+           "k": "row",
+           "v": "'row'"
+          }
+         ],
+         "type": "set"
+        }
+       ],
+       "out": [
+        {
+         "var": "scene",
+         "rows": [
+          {
+           "k": "size",
+           "v": "[700, 250]",
+           "mark": true
+          },
+          {
+           "k": "nodes",
+           "v": "4 nodes with explicit at",
+           "sub": [
+            [
+             "row",
+             "[24, 100]"
+            ],
+            [
+             "clean",
+             "[196, 88]"
+            ],
+            [
+             "index",
+             "[362, 88]"
+            ],
+            [
+             "split",
+             "[528, 88]"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "记录布局名和留白",
+         "target": "src/atlas_explainer/media.py#_apply_auto_layout",
+         "lines": [
+          960,
+          960
+         ],
+         "reads": [
+          "layout"
+         ],
+         "writes": [
+          "size"
+         ]
+        },
+        {
+         "text": "只挑没写 at 的节点",
+         "target": "src/atlas_explainer/media.py#_apply_auto_layout",
+         "lines": [
+          968,
+          968
+         ],
+         "reads": [
+          "nodes"
+         ],
+         "writes": [
+          "size"
+         ]
+        },
+        {
+         "text": "作者给了尺寸就直接返回",
+         "target": "src/atlas_explainer/media.py#_apply_auto_layout",
+         "lines": [
+          1077,
+          1078
+         ],
+         "reads": [
+          "size"
+         ],
+         "writes": [
+          "size"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/atlas_explainer/media.py#_route_edges",
+       "call": "_route_edges(scene[\"edges\"], by_id, scene[\"size\"])",
+       "gist": "给会穿过中间方框的箭头挑绕行弧度",
+       "in": [
+        {
+         "var": "edges",
+         "rows": [
+          {
+           "k": "clean_to_index",
+           "v": "{'from': 'clean', 'to': 'index'}"
+          },
+          {
+           "k": "index_to_split",
+           "v": "{'from': 'index', 'to': 'split'}"
+          }
+         ],
+         "type": "list"
+        },
+        {
+         "var": "by_id",
+         "rows": [
+          {
+           "k": "row",
+           "v": "'chip at [24, 100]'"
+          },
+          {
+           "k": "clean",
+           "v": "'box at [196, 88]'"
+          },
+          {
+           "k": "index",
+           "v": "'box at [362, 88]'"
+          },
+          {
+           "k": "split",
+           "v": "'box at [528, 88]'"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "canvas",
+         "rows": [
+          {
+           "k": "size",
+           "v": "[700, 250]"
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "out": [
+        {
+         "var": "edges",
+         "rows": [
+          {
+           "k": "clean_to_index",
+           "v": "{'from': 'clean', 'to': 'index', 'bend': 0}",
+           "mark": true
+          },
+          {
+           "k": "index_to_split",
+           "v": "{'from': 'index', 'to': 'split', 'bend': 0}"
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "steps": [
+        {
+         "text": "统计同向和反向边",
+         "target": "src/atlas_explainer/media.py#_route_edges",
+         "lines": [
+          1129,
+          1129
+         ],
+         "reads": [
+          "clean_to_index",
+          "index_to_split"
+         ],
+         "writes": [
+          "clean_to_index"
+         ]
+        },
+        {
+         "text": "把其他节点当障碍物",
+         "target": "src/atlas_explainer/media.py#_route_edges",
+         "lines": [
+          1161,
+          1161
+         ],
+         "reads": [
+          "row",
+          "clean",
+          "index",
+          "split"
+         ],
+         "writes": [
+          "clean_to_index"
+         ]
+        },
+        {
+         "text": "选不撞框的弯曲量",
+         "target": "src/atlas_explainer/media.py#_route_edges",
+         "lines": [
+          1188,
+          1188
+         ],
+         "reads": [
+          "clean_to_index"
+         ],
+         "writes": [
+          "clean_to_index"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "每一步都得真变点什么，空点击直接打回",
+    "detail": "`validate_scene` 像交作业前的同桌检查。节点 ID 重复、坐标越界、色调拼错、步数超过 12，都会被列出来。最有意思的是最后那条：一步里 show、move、sub、patch、badge 全没动，连一句 detail 也没有，就直接判成空点击。它守的是读者的耐心，点一下总得看到状态或解释有变化。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "pipeline",
+     "evidence"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "pipeline": [
+      {
+       "k": "stage",
+       "v": "静态契约",
+       "tone": "ok",
+       "lines": [
+        "静态契约"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "row",
+       "v": "category=shoes",
+       "tone": "ok",
+       "lines": [
+        "category=shoes"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "steps",
+       "v": "5 / 12",
+       "tone": "ok",
+       "lines": [
+        "5 / 12"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "nodes",
+       "v": "4",
+       "tone": "default",
+       "lines": [
+        "4"
+       ],
+       "stacked": false
+      }
+     ],
+     "evidence": [
+      {
+       "k": null,
+       "v": "stage 0: 等分类",
+       "tone": "default",
+       "lines": [
+        "stage 0: 等分类"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 1: patch 编译",
+       "tone": "accent",
+       "lines": [
+        "stage 1: patch 编译"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 2: 空点击会被打回",
+       "tone": "accent",
+       "lines": [
+        "stage 2: 空点击会被打回"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "pipeline": {
+      "text": "✓ 5 步合法",
+      "tone": "ok"
+     }
+    },
+    "code": {
+     "target": "src/atlas_explainer/media.py#validate_scene",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#validate_scene",
+       "call": "errors = validate_scene(scene)",
+       "gist": "把形状、引用和逐帧变化一次校验完",
+       "in": [
+        {
+         "var": "scene",
+         "rows": [
+          {
+           "k": "size",
+           "v": "[700, 250]"
+          },
+          {
+           "k": "nodes",
+           "v": "4 nodes",
+           "sub": [
+            [
+             "row",
+             "'chip'"
+            ],
+            [
+             "clean",
+             "'box'"
+            ],
+            [
+             "index",
+             "'box'"
+            ],
+            [
+             "split",
+             "'box'"
+            ]
+           ]
+          },
+          {
+           "k": "edges",
+           "v": "2 edges",
+           "sub": [
+            [
+             "clean_to_index",
+             "{'from': 'clean', 'to': 'index'}"
+            ],
+            [
+             "index_to_split",
+             "{'from': 'index', 'to': 'split'}"
+            ]
+           ]
+          },
+          {
+           "k": "steps",
+           "v": "5 steps",
+           "sub": [
+            [
+             "step1",
+             "'show + move + sub'"
+            ],
+            [
+             "step5",
+             "'focus: [] + move'"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "errors",
+         "rows": [
+          {
+           "k": "errors",
+           "v": "[]",
+           "mark": true
+          }
+         ],
+         "type": "list"
+        },
+        {
+         "var": "scene",
+         "rows": [
+          {
+           "k": "steps",
+           "v": "5 valid steps",
+           "sub": [
+            [
+             "step1",
+             "'show: [row]'"
+            ],
+            [
+             "step2",
+             "'move: {row: [200, 100]}'"
+            ],
+            [
+             "step5",
+             "'focus: []'"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "先量画布和节点数量",
+         "target": "src/atlas_explainer/media.py#validate_scene",
+         "lines": [
+          1474,
+          1474
+         ],
+         "reads": [
+          "size",
+          "nodes"
+         ],
+         "writes": [
+          "errors"
+         ]
+        },
+        {
+         "text": "步数必须落在点击区间",
+         "target": "src/atlas_explainer/media.py#validate_scene",
+         "lines": [
+          1533,
+          1534
+         ],
+         "reads": [
+          "steps"
+         ],
+         "writes": [
+          "errors"
+         ]
+        },
+        {
+         "text": "空变化又没解释就报错",
+         "target": "src/atlas_explainer/media.py#validate_scene",
+         "lines": [
+          1657,
+          1658
+         ],
+         "reads": [
+          "steps"
+         ],
+         "writes": [
+          "errors"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "几 KB 的清单落盘，还带上原材料账单",
+    "detail": "过了校验，`bake_scene` 才把 scene 写进 `media/stages.json`。这份 3368 字节的清单里，kind 是 scene，id 是 stages，四节点两箭头五步都在，外加 baked_at 和 sources。sources 记着 stages.yaml 与 bake.yaml 的哈希。作者后来偷改文案却没重烘焙，lint 一比对就能抓到昨天的图。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "pipeline",
+     "row"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "pipeline": [
+      {
+       "k": "stage",
+       "v": "stages.json",
+       "tone": "ok",
+       "lines": [
+        "stages.json"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "row",
+       "v": "train",
+       "tone": "ok",
+       "lines": [
+        "train"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "steps",
+       "v": "5",
+       "tone": "ok",
+       "lines": [
+        "5"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "nodes",
+       "v": "4",
+       "tone": "ok",
+       "lines": [
+        "4"
+       ],
+       "stacked": false
+      }
+     ],
+     "evidence": [
+      {
+       "k": null,
+       "v": "stage 0: 等分类",
+       "tone": "default",
+       "lines": [
+        "stage 0: 等分类"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 1: patch 编译",
+       "tone": "accent",
+       "lines": [
+        "stage 1: patch 编译"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 2: 空点击会被打回",
+       "tone": "accent",
+       "lines": [
+        "stage 2: 空点击会被打回"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 3: sources 哈希入账",
+       "tone": "accent",
+       "lines": [
+        "stage 3: sources 哈希入账"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "row": {
+      "text": "✓ 落盘",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     1
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#bake_scene",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#bake_scene",
+       "call": "result = bake_scene(Path(\"examples/media-showcase\"), \"stages\", {})",
+       "gist": "把校验过的场景写成可离线携带的媒体清单",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "card",
+           "v": "Path('examples/media-showcase')"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "name",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'stages'"
+          }
+         ],
+         "type": "str"
+        },
+        {
+         "var": "cfg",
+         "rows": [
+          {
+           "k": "cfg",
+           "v": "{}"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "result",
+         "rows": [
+          {
+           "k": "kind",
+           "v": "'scene'"
+          },
+          {
+           "k": "steps",
+           "v": "5"
+          },
+          {
+           "k": "nodes",
+           "v": "4"
+          },
+          {
+           "k": "bytes",
+           "v": "3368",
+           "mark": true
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "manifest",
+         "rows": [
+          {
+           "k": "kind",
+           "v": "'scene'"
+          },
+          {
+           "k": "id",
+           "v": "'stages'"
+          },
+          {
+           "k": "scene",
+           "v": "scene(size=[700, 250], nodes=4, edges=2, steps=5)",
+           "sub": [
+            [
+             "size",
+             "[700, 250]"
+            ],
+            [
+             "nodes",
+             "'row, clean, index, split'"
+            ],
+            [
+             "edges",
+             "'clean->index, index->split'"
+            ],
+            [
+             "steps",
+             "5"
+            ]
+           ]
+          },
+          {
+           "k": "sources",
+           "v": "2 source hashes",
+           "sub": [
+            [
+             "media/scenes/stages.yaml",
+             "'d318f2ee23a718d1'"
+            ],
+            [
+             "media/bake.yaml",
+             "'a1f90f702c19eef7'"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "读作者稿并归一化",
+         "target": "src/atlas_explainer/media.py#bake_scene",
+         "lines": [
+          1693,
+          1693
+         ],
+         "reads": [
+          "card",
+          "name",
+          "cfg"
+         ],
+         "writes": [
+          "scene"
+         ]
+        },
+        {
+         "text": "校验失败就停止烘焙",
+         "target": "src/atlas_explainer/media.py#bake_scene",
+         "lines": [
+          1694,
+          1694
+         ],
+         "reads": [
+          "card",
+          "name",
+          "cfg"
+         ],
+         "writes": [
+          "scene"
+         ]
+        },
+        {
+         "text": "写入五步场景清单",
+         "target": "src/atlas_explainer/media.py#bake_scene",
+         "lines": [
+          1707,
+          1707
+         ],
+         "reads": [
+          "name"
+         ],
+         "writes": [
+          "bytes"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "浏览器从零重放到 k，文字始终是真文本",
+    "detail": "页面里的 `v1.js` 没有把清单变成新图片。`stateAt(k)` 从 0 到当前帧依次叠加 show、move、sub、rows 和 badge，算出一个 st 状态对象。`show(k)` 再把 st 画回同一批 SVG 节点。A-1001 从 [24, 100] 走到 [532, 100]，标签从 category=(empty) 变成 train，字还是能选、能搜、能跟着主题换色。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "row",
+     "evidence"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "pipeline": [
+      {
+       "k": "stage",
+       "v": "stateAt(4)",
+       "tone": "ok",
+       "lines": [
+        "stateAt(4)"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "row",
+       "v": "train",
+       "tone": "ok",
+       "lines": [
+        "train"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "steps",
+       "v": "5",
+       "tone": "ok",
+       "lines": [
+        "5"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "nodes",
+       "v": "4",
+       "tone": "ok",
+       "lines": [
+        "4"
+       ],
+       "stacked": false
+      }
+     ],
+     "evidence": [
+      {
+       "k": null,
+       "v": "stage 0: 等分类",
+       "tone": "default",
+       "lines": [
+        "stage 0: 等分类"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 1: patch 编译",
+       "tone": "accent",
+       "lines": [
+        "stage 1: patch 编译"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 2: 空点击会被打回",
+       "tone": "accent",
+       "lines": [
+        "stage 2: 空点击会被打回"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 3: sources 哈希入账",
+       "tone": "accent",
+       "lines": [
+        "stage 3: sources 哈希入账"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 4: A-1001 抵达 split",
+       "tone": "accent",
+       "lines": [
+        "stage 4: A-1001 抵达 split"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "row": {
+      "text": "✓ 第 5 帧",
+      "tone": "ok"
+     }
+    },
+    "code": {
+     "target": "README.md#atlas-explainer/Neural narration",
+     "units": [
+      {
+       "target": "README.md#atlas-explainer/Neural narration",
+       "gist": "放映按钮把逐帧文字念出来，读者仍能停在任意一步"
+      },
+      {
+       "target": "src/atlas_explainer/media.py#SCENE_MAX_STEPS",
+       "gist": "十二步上限让逐帧重放和几何审计的成本可控"
+      }
+     ]
+    }
+   },
+   {
+    "title": "好没好看，最后交给真实 Chrome 逐帧量",
+    "detail": "静态校验管不到中文字突然变长、全屏后字幕压住图这类事。`audit_card_browser` 会临时 pack 一次，再让 `AUDIT_FN` 在真实 Chrome 里按五帧 go(i)，普通模式和 2.5 倍放映模式都量一遍。代价也直白：没装 Node 或 Chrome 时只能降级成 warning，所以 CI 别把警告当通过就忘掉。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "pipeline",
+     "evidence"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "pipeline": [
+      {
+       "k": "stage",
+       "v": "Chrome 几何",
+       "tone": "ok",
+       "lines": [
+        "Chrome 几何"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "row",
+       "v": "train",
+       "tone": "ok",
+       "lines": [
+        "train"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "steps",
+       "v": "5 normal + 5 cinema",
+       "tone": "ok",
+       "lines": [
+        "5 normal + 5 cinema"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "nodes",
+       "v": "4",
+       "tone": "ok",
+       "lines": [
+        "4"
+       ],
+       "stacked": false
+      }
+     ],
+     "evidence": [
+      {
+       "k": null,
+       "v": "stage 0: 等分类",
+       "tone": "default",
+       "lines": [
+        "stage 0: 等分类"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 1: patch 编译",
+       "tone": "accent",
+       "lines": [
+        "stage 1: patch 编译"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 2: 空点击会被打回",
+       "tone": "accent",
+       "lines": [
+        "stage 2: 空点击会被打回"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 3: sources 哈希入账",
+       "tone": "accent",
+       "lines": [
+        "stage 3: sources 哈希入账"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 4: A-1001 抵达 split",
+       "tone": "accent",
+       "lines": [
+        "stage 4: A-1001 抵达 split"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "stage 5: 两种布局逐帧量完",
+       "tone": "accent",
+       "lines": [
+        "stage 5: 两种布局逐帧量完"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "evidence": {
+      "text": "⚠ 缺浏览器会降级",
+      "tone": "accent"
+     }
+    },
+    "code": {
+     "target": "src/atlas_explainer/pack.py#audit_card_browser",
+     "units": [
+      {
+       "target": "src/atlas_explainer/pack.py#audit_card_browser",
+       "call": "errors, warnings = audit_card_browser(Path(\"examples/media-showcase\"))",
+       "gist": "把打包后的场景交给真实浏览器逐帧量几何",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "card",
+           "v": "Path('examples/media-showcase')"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "html",
+         "rows": [
+          {
+           "k": "html",
+           "v": "'<ex-scene src=\"atlas-media:stages\">'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "out": [
+        {
+         "var": "errors",
+         "rows": [
+          {
+           "k": "errors",
+           "v": "[]",
+           "mark": true
+          }
+         ],
+         "type": "list"
+        },
+        {
+         "var": "warnings",
+         "rows": [
+          {
+           "k": "warnings",
+           "v": "[]"
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "steps": [
+        {
+         "text": "只对场景卡启动审计",
+         "target": "src/atlas_explainer/pack.py#audit_card_browser",
+         "lines": [
+          762,
+          763
+         ],
+         "reads": [
+          "html"
+         ],
+         "writes": [
+          "warnings"
+         ]
+        },
+        {
+         "text": "临时打包一份可测页面",
+         "target": "src/atlas_explainer/pack.py#audit_card_browser",
+         "lines": [
+          771,
+          771
+         ],
+         "reads": [
+          "card"
+         ],
+         "writes": [
+          "warnings"
+         ]
+        },
+        {
+         "text": "把几何问题压成错误",
+         "target": "src/atlas_explainer/pack.py#audit_card_browser",
+         "lines": [
+          802,
+          802
+         ],
+         "reads": [
+          "html"
+         ],
+         "writes": [
+          "errors"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/atlas_explainer/kit/audit.mjs#AUDIT_FN",
+       "gist": "注入页面的几何脚本逐帧检查普通与放映模式"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "baked_at": "2026-12-02T06:55:01+00:00",
+ "sources": {
+  "media/scenes/decision.yaml": "d11c432d5285dc95"
+ }
+}

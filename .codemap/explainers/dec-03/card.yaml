@@ -1,0 +1,42 @@
+# An explainer card. Written via `codeatlas card apply`.
+kit: 1
+id: dec-03
+kind: decision
+title: ★ 3. 作者 HTML 一律不可信：lint 与 CSP 双闸门
+questions:
+- 为什么卡片里的作者脚本不能靠一句约定来约束？
+- 交互图表的 Vega 运行时怎样进入零外链单页而不打开动态执行？
+summary: media-showcase 先被 lint 当不可信输入逐标签扫描，再由 pack_html 把策略写在所有作者字节之前。
+anchors:
+- src/atlas_explainer/pack.py#lint_card
+- src/atlas_explainer/pack.py#_Scan._start
+- src/atlas_explainer/pack.py#_url_allowed
+- src/atlas_explainer/pack.py#media_refs
+- src/atlas_explainer/pack.py#load_media
+- src/atlas_explainer/pack.py#CSP
+- src/atlas_explainer/pack.py#pack_html
+- src/atlas_explainer/pack.py#_script_hash
+- src/atlas_explainer/pack.py#_csp
+- tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes
+- tests/test_lint_hardening.py#test_external_script_never_survives_a_clean_lint
+- scripts/check_media_browser.cjs#main
+tags:
+- security
+- csp
+- lint
+language: zh
+anchor_hashes:
+  src/atlas_explainer/pack.py#lint_card: 41dadc1480b95d8a
+  src/atlas_explainer/pack.py#_Scan._start: 58b3da193319851c
+  src/atlas_explainer/pack.py#_url_allowed: 0330c419a034f4a5
+  src/atlas_explainer/pack.py#media_refs: c68b3db57801a4ce
+  src/atlas_explainer/pack.py#load_media: 1f58233471d36a45
+  src/atlas_explainer/pack.py#CSP: d41f994e51dda00b
+  src/atlas_explainer/pack.py#pack_html: 77831ca14d8484a2
+  src/atlas_explainer/pack.py#_script_hash: f0b4481d1630e985
+  src/atlas_explainer/pack.py#_csp: 5b94991f7279735c
+  tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes: f3f7d79188003ff2
+  tests/test_lint_hardening.py#test_external_script_never_survives_a_clean_lint: c8d25dd89135dbe8
+  scripts/check_media_browser.cjs#main: f440cc62b7a23362
+run: run-20261202-145508
+at: '2026-12-02T14:55:08'

@@ -1,0 +1,24 @@
+# A guided tour through the code. Written via `codeatlas apply`.
+id: architecture-highlights
+mode: architecture
+title: atlas-explainer 主骨架与核心亮点带读
+summary: 先摸清全局主骨架，再逐个拆解核心技术亮点并对照真代码与生词卡认门。
+run: run-20261202-145302-2
+at: '2026-12-02T14:53:02'
+steps:
+- at: src/atlas_explainer/cli.py#main
+  text: CLI 收命令，media.py 把场景与图表烘成清单，pack.py 查完安全契约再把套件、媒体和 CSP 合成单页。
+  anchor: 0959fea36d451b93
+  card: repo-blueprint
+- at: src/atlas_explainer/media.py#normalize_scene
+  text: 作者只写节点和逐帧差异，烘焙器把场景编成几 KB 的状态机数据，浏览器按点击重放。
+  anchor: 545b77cbd5a6ee6b
+  card: dec-01
+- at: src/atlas_explainer/media.py#bake_anim
+  text: 把连续帧抽稀、拼成一张受尺寸与字节约束的 WebP，再转成 data URI；主角仍是 media-showcase 的场景与图表。
+  anchor: f6eca4cb1720ba3d
+  card: dec-02
+- at: src/atlas_explainer/pack.py#lint_card
+  text: media-showcase 先被 lint 当不可信输入逐标签扫描，再由 pack_html 把策略写在所有作者字节之前。
+  anchor: 41dadc1480b95d8a
+  card: dec-03

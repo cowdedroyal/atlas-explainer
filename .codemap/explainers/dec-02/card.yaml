@@ -1,0 +1,38 @@
+# An explainer card. Written via `codeatlas card apply`.
+kit: 1
+id: dec-02
+kind: decision
+title: ★ 2. 雪碧图层层刹车：连续动画怎样装进单页
+questions:
+- 连续动画为什么不能直接塞进离线卡片？
+- 雪碧图的帧数、尺寸与字节预算分别在哪里刹车？
+summary: 把连续帧抽稀、拼成一张受尺寸与字节约束的 WebP，再转成 data URI；主角仍是 media-showcase 的场景与图表。
+anchors:
+- src/atlas_explainer/media.py#MAX_FRAMES
+- src/atlas_explainer/media.py#bake_anim
+- src/atlas_explainer/media.py#_subsample
+- src/atlas_explainer/media.py#_sample_video
+- src/atlas_explainer/media.py#_sheet
+- src/atlas_explainer/media.py#SHEET_BUDGET
+- src/atlas_explainer/pack.py#load_media
+- src/atlas_explainer/pack.py#inline_media
+- src/atlas_explainer/pack.py#MAX_MEDIA_BYTES
+- src/atlas_explainer/pack.py#pack_html
+tags:
+- media
+- animation
+- budget
+language: zh
+anchor_hashes:
+  src/atlas_explainer/media.py#MAX_FRAMES: 8ab60bc56b64bc63
+  src/atlas_explainer/media.py#bake_anim: f6eca4cb1720ba3d
+  src/atlas_explainer/media.py#_subsample: a3ab61db72e16c18
+  src/atlas_explainer/media.py#_sample_video: 6e46d7baa52a771b
+  src/atlas_explainer/media.py#_sheet: 1a7f54acc7277de2
+  src/atlas_explainer/media.py#SHEET_BUDGET: 3d2082ef129cff44
+  src/atlas_explainer/pack.py#load_media: 1f58233471d36a45
+  src/atlas_explainer/pack.py#inline_media: 5d4600c6ba217fa5
+  src/atlas_explainer/pack.py#MAX_MEDIA_BYTES: 4281a462954e2a5d
+  src/atlas_explainer/pack.py#pack_html: 77831ca14d8484a2
+run: run-20261202-145508
+at: '2026-12-02T14:55:08'

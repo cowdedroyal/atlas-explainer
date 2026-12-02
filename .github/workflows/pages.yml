@@ -1,0 +1,54 @@
+name: pages
+
+# Live Code Atlas map for atlas-explainer, built from .codemap/ using cowdedroyal/code-atlas.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+      - uses: actions/checkout@v4
+        with:
+          repository: cowdedroyal/code-atlas
+          ref: main
+          path: code-atlas
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: code-atlas/frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: code-atlas/frontend
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+        working-directory: code-atlas
+      - run: uv run --project code-atlas codeatlas scan -r repo
+      - run: uv run --project code-atlas codeatlas build -r repo -o _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

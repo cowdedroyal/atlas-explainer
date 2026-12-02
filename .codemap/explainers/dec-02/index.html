@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>★ 2. 雪碧图层层刹车：连续动画怎样装进单页</title>
+  <link rel="stylesheet" href="atlas-kit:1.css">
+</head>
+<body>
+  <ex-map><span>0. 全景链路</span><i>→</i><span>1. 活体场景</span><i>→</i><span class="on">★ 2. 雪碧刹车</span><i>→</i><span>3. 双闸隔离</span></ex-map>
+  <p class="ex-lead">十三张 PNG 或一段 MP4 直接塞进离线卡片会怎样？单页还没打开，解码内存和体积先撑爆，连一帧都停不下来讲解。</p>
+  <ex-scene src="atlas-media:decision" source="illustrative" caption="media-showcase 主线仍是场景与图表，renderer-imports 的 motion 支线演示连续帧怎样被压成一张雪碧图。"></ex-scene>
+  <ex-tradeoff>
+    <ex-alt label="平庸/直觉做法：把十三张 PNG 或 MP4 外链进卡片">每帧各发一次请求，解码内存和单页体积一起涨。视频还把讲解文字烤进像素，读者想停在某一帧读一行字都做不到，零外链 CSP 也会把外链挡掉。</ex-alt>
+    <ex-pick label="本仓破局巧思：作者时先拼图再内联 [有据：src/atlas_explainer/media.py:258-403]"><code>_subsample</code>、<code>_sheet</code> 与 <code>bake_anim</code> 把帧数、网格尺寸和 WebP 字节逐层收住，<code>inline_media</code> 再把 <code>sheet</code> 变成 data URI。<b>真实代价</b>：[有据：src/atlas_explainer/media.py:42-48] 最多 240 帧、单图 900000 字节；[有据：src/atlas_explainer/pack.py:47] 媒体总量 2000000 字节。超预算会缩分辨率、降画质；[有据：README.md:97-102] 位图不能搜索也不能逐帧解释，所以默认推荐可点击的 scene。</ex-pick>
+  </ex-tradeoff>
+  <h3>面试被追问也不卡壳</h3>
+  <details class="ex-quiz">
+    <summary>追问 1（视频时长）：Manim 的 Flow.mp4 是 15 帧、15 fps，按 bake.yaml 的 fps=10 采样成 10 帧后，为什么还能保持一秒时长？</summary>
+    <p>看 <a href="atlas://src/atlas_explainer/media.py#_sample_video">_sample_video</a>：它按源时间轴取样，再把 total / count 均摊成每段 duration。manim.json 的 durations 是十个 100 ms，加起来仍是 1000 ms。</p>
+  </details>
+  <details class="ex-quiz">
+    <summary>追问 2（媒体预算）：为什么 media-showcase 的 labels 开着 interactive，反而更容易撞到 2000000 字节总闸？</summary>
+    <p><a href="atlas://src/atlas_explainer/pack.py#pack_html">pack_html</a> 发现 media 里有 vega 时会内联 Vega 与解释器，<a href="atlas://src/atlas_explainer/pack.py#MAX_MEDIA_BYTES">MAX_MEDIA_BYTES</a> 把这段运行时也计入媒体预算。交互只在真需要 tooltip 和图例点选时才开。</p>
+  </details>
+  <ex-brief>
+    <div><b>改代码找哪儿</b><span>改帧数、网格与画质看 <a href="atlas://src/atlas_explainer/media.py#_sheet">_sheet</a> 和 <a href="atlas://src/atlas_explainer/media.py#bake_anim">bake_anim</a>；换 data URI 与注册表看 <a href="atlas://src/atlas_explainer/pack.py#inline_media">inline_media</a> 和 <a href="atlas://src/atlas_explainer/pack.py#pack_html">pack_html</a>。</span></div>
+    <div><b>容易踩的坑</b><span>① 改了 PNG、MP4 或 bake.yaml 必须重烘焙，否则 sources 哈希会让 lint 判过期；② 降画质保体积后，文字与细线可能糊掉；③ 连续运动别抢 scene 的位置，能用五步状态说清就别用十三帧像素。</span></div>
+  </ex-brief>
+  <script src="atlas-kit:1.js"></script>
+</body>
+</html>

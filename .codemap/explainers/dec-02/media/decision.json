@@ -1,0 +1,2272 @@
+{
+ "kind": "scene",
+ "id": "decision",
+ "scene": {
+  "size": [
+   718,
+   490
+  ],
+  "nodes": [
+   {
+    "id": "main",
+    "kind": "record",
+    "at": [
+     36,
+     36
+    ],
+    "size": [
+     250.0,
+     160.0
+    ],
+    "text": "media-showcase 主线",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "stage",
+      "v": "bake → lint → pack",
+      "tone": "default",
+      "lines": [
+       "bake → lint → pack"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "scene",
+      "v": "stages 5 steps",
+      "tone": "default",
+      "lines": [
+       "stages 5 steps"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "chart",
+      "v": "survivors static",
+      "tone": "default",
+      "lines": [
+       "survivors static"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "chart",
+      "v": "labels interactive",
+      "tone": "default",
+      "lines": [
+       "labels interactive"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "budget",
+    "kind": "record",
+    "at": [
+     36,
+     264
+    ],
+    "size": [
+     250.0,
+     190.0
+    ],
+    "text": "motion 刹车表",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "input",
+      "v": "13 PNG",
+      "tone": "default",
+      "lines": [
+       "13 PNG"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "frames",
+      "v": "13",
+      "tone": "default",
+      "lines": [
+       "13"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "quality",
+      "v": "80",
+      "tone": "default",
+      "lines": [
+       "80"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "sheet",
+      "v": "motion.webp",
+      "tone": "default",
+      "lines": [
+       "motion.webp"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "bytes",
+      "v": "7694",
+      "tone": "default",
+      "lines": [
+       "7694"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "registry",
+    "kind": "list",
+    "at": [
+     432,
+     36
+    ],
+    "size": [
+     250.0,
+     185.0
+    ],
+    "text": "打包媒体清单",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": null,
+      "v": "stages.json: kind=scene",
+      "tone": "default",
+      "lines": [
+       "stages.json: kind=scene"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "survivors.json: kind=chart",
+      "tone": "default",
+      "lines": [
+       "survivors.json: kind=chart"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "labels.json: kind=chart",
+      "tone": "default",
+      "lines": [
+       "labels.json: kind=chart"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "sheet",
+    "kind": "box",
+    "at": [
+     480,
+     289
+    ],
+    "size": [
+     155,
+     62.0
+    ],
+    "text": "motion 支线",
+    "sub": "320×180 / 6 columns",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "cap",
+    "kind": "chip",
+    "at": [
+     450,
+     419
+    ],
+    "size": [
+     215,
+     34.0
+    ],
+    "text": "MAX_MEDIA_BYTES=2000000",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   }
+  ],
+  "edges": [
+   {
+    "from": "main",
+    "to": "registry",
+    "label": "引用三份清单",
+    "dashed": false,
+    "lines": [
+     "引用三份清单"
+    ]
+   },
+   {
+    "from": "budget",
+    "to": "sheet",
+    "label": "拼一张图",
+    "dashed": false,
+    "lines": [
+     "拼一张图"
+    ]
+   },
+   {
+    "from": "sheet",
+    "to": "cap",
+    "label": "计入媒体预算",
+    "dashed": false,
+    "lines": [
+     "计入媒体预算"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "title": "主角先站稳：场景和图表本来就不必逐帧画",
+    "detail": "先把主角摆正。`media-showcase` 的 `stages.json` 是五步文字场景，`survivors.json` 和 `labels.json` 是双主题图表。它们都不需要把一段连续运动烤成像素。可真实讲解偶尔会碰上 Motion Canvas 导出的帧，于是 `renderer-imports` 的 motion 支线带着十三张 PNG 来试工具链的刹车，主线的三份清单还是照样进注册表。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "main",
+     "registry"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "main": [
+      {
+       "k": "stage",
+       "v": "bake → lint → pack",
+       "tone": "ok",
+       "lines": [
+        "bake → lint → pack"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "scene",
+       "v": "stages 5 steps",
+       "tone": "ok",
+       "lines": [
+        "stages 5 steps"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "chart",
+       "v": "survivors + labels",
+       "tone": "ok",
+       "lines": [
+        "survivors + labels"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "chart",
+       "v": "labels interactive",
+       "tone": "default",
+       "lines": [
+        "labels interactive"
+       ],
+       "stacked": false
+      }
+     ],
+     "budget": [
+      {
+       "k": "input",
+       "v": "13 PNG",
+       "tone": "ok",
+       "lines": [
+        "13 PNG"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "frames",
+       "v": "待采样",
+       "tone": "ok",
+       "lines": [
+        "待采样"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "quality",
+       "v": "待编码",
+       "tone": "ok",
+       "lines": [
+        "待编码"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "sheet",
+       "v": "motion.webp",
+       "tone": "default",
+       "lines": [
+        "motion.webp"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "bytes",
+       "v": "7694",
+       "tone": "default",
+       "lines": [
+        "7694"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "main": {
+      "text": "✓ 默认走 scene",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     0
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#MAX_FRAMES",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#MAX_FRAMES",
+       "gist": "连续动画最多只保留 240 帧，超过就等间隔抽稀"
+      },
+      {
+       "target": "src/atlas_explainer/media.py#bake_anim",
+       "call": "summary = bake_anim(Path('examples/renderer-imports'), 'motion', {'frames': 'media/src/motion/frames/*.png', 'fps': 12, 'width': 320}, None)",
+       "gist": "把作者声明的帧序列收进来，准备抽稀并拼成一张图",
+       "in": [
+        {
+         "var": "cfg",
+         "rows": [
+          {
+           "k": "frames",
+           "v": "'media/src/motion/frames/*.png'"
+          },
+          {
+           "k": "fps",
+           "v": "12"
+          },
+          {
+           "k": "width",
+           "v": "320"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'renderer-imports'"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "out": [
+        {
+         "var": "frames",
+         "rows": [
+          {
+           "k": "original_count",
+           "v": "13",
+           "mark": true
+          },
+          {
+           "k": "fps",
+           "v": "12.0"
+          },
+          {
+           "k": "width",
+           "v": "320"
+          }
+         ],
+         "type": "list"
+        },
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'renderer-imports'"
+          },
+          {
+           "k": "media",
+           "v": "'media-showcase: stages, survivors, labels'"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "steps": [
+        {
+         "text": "读出 fps 与宽度，定下帧节奏",
+         "target": "src/atlas_explainer/media.py#bake_anim",
+         "lines": [
+          327,
+          327
+         ],
+         "reads": [
+          "fps"
+         ],
+         "writes": [
+          "fps"
+         ]
+        },
+        {
+         "text": "按 frames 通配路径找到静帧",
+         "target": "src/atlas_explainer/media.py#bake_anim",
+         "lines": [
+          361,
+          361
+         ],
+         "reads": [
+          "frames",
+          "name"
+         ],
+         "writes": [
+          "media"
+         ]
+        },
+        {
+         "text": "记下原始帧数，后面好比较抽稀结果",
+         "target": "src/atlas_explainer/media.py#bake_anim",
+         "lines": [
+          370,
+          370
+         ],
+         "reads": [
+          "frames"
+         ],
+         "writes": [
+          "original_count"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "十三张静帧很轻，抽稀闸门还是得过一遍",
+    "detail": "`_subsample` 这关其实挺朴素，帧数没超过 `MAX_FRAMES` 就原样放回，十三张 PNG 和 12 fps 都不动。真要来一段长录屏，它才按等间隔挑出最多 240 帧，并把 fps 一起降下来，免得播放速度偷偷变快。主线那份 `stages` 场景只有五次点击，天然不在这条队列里，这就是为什么仓库更愿意先让人写场景。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "budget",
+     "sheet"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "budget": [
+      {
+       "k": "input",
+       "v": "13 PNG",
+       "tone": "ok",
+       "lines": [
+        "13 PNG"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "frames",
+       "v": "13 / 240",
+       "tone": "ok",
+       "lines": [
+        "13 / 240"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "quality",
+       "v": "80 待试",
+       "tone": "ok",
+       "lines": [
+        "80 待试"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "sheet",
+       "v": "6 columns",
+       "tone": "ok",
+       "lines": [
+        "6 columns"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "bytes",
+       "v": "7694",
+       "tone": "default",
+       "lines": [
+        "7694"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "budget": {
+      "text": "✓ 采样通过",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     1
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#_subsample",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#_subsample",
+       "call": "frames, fps = _subsample(frames, 12.0)",
+       "gist": "短帧序列原样通过，长序列才等间隔抽到 240 帧",
+       "in": [
+        {
+         "var": "frames",
+         "rows": [
+          {
+           "k": "original_count",
+           "v": "13"
+          },
+          {
+           "k": "fps",
+           "v": "12.0"
+          },
+          {
+           "k": "width",
+           "v": "320"
+          }
+         ],
+         "type": "list",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "frames",
+         "rows": [
+          {
+           "k": "original_count",
+           "v": "13",
+           "mark": true
+          },
+          {
+           "k": "fps",
+           "v": "12.0"
+          },
+          {
+           "k": "width",
+           "v": "320"
+          }
+         ],
+         "type": "list",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "十三帧没越过上限，直接放行",
+         "target": "src/atlas_explainer/media.py#_subsample",
+         "lines": [
+          302,
+          303
+         ],
+         "reads": [
+          "original_count"
+         ],
+         "writes": [
+          "original_count"
+         ]
+        },
+        {
+         "text": "保持原来的十二帧每秒",
+         "target": "src/atlas_explainer/media.py#_subsample",
+         "lines": [
+          303,
+          303
+         ],
+         "reads": [
+          "fps"
+         ],
+         "writes": [
+          "fps"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/atlas_explainer/media.py#_sample_video",
+       "call": "manim_frames, durations = _sample_video(manim_frames, durations, 10.0)",
+       "gist": "Manim 视频按源时间轴取样，十帧仍覆盖整整一秒",
+       "in": [
+        {
+         "var": "durations",
+         "rows": [
+          {
+           "k": "total_ms",
+           "v": "1000.0"
+          },
+          {
+           "k": "fps",
+           "v": "10.0"
+          },
+          {
+           "k": "count",
+           "v": "15"
+          }
+         ],
+         "type": "list",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "durations",
+         "rows": [
+          {
+           "k": "total_ms",
+           "v": "1000.0"
+          },
+          {
+           "k": "fps",
+           "v": "10.0"
+          },
+          {
+           "k": "count",
+           "v": "10",
+           "mark": true
+          }
+         ],
+         "type": "list",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "先按整段时长算出目标帧数",
+         "target": "src/atlas_explainer/media.py#_sample_video",
+         "lines": [
+          312,
+          312
+         ],
+         "reads": [
+          "total_ms",
+          "fps"
+         ],
+         "writes": [
+          "count"
+         ]
+        },
+        {
+         "text": "把总时长均摊给每个采样帧",
+         "target": "src/atlas_explainer/media.py#_sample_video",
+         "lines": [
+          318,
+          318
+         ],
+         "reads": [
+          "total_ms",
+          "count"
+         ],
+         "writes": [
+          "fps"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "一张网格先量尺寸，超了就把每格缩一圈",
+    "detail": "到 `_sheet` 才真正做图。它先读第一张 PNG 的 320×180，按 `width` 缩放，再算一行能放几格。十三帧排成六列，网格宽高和解码像素都得过关。顶到 `SHEET_MAX_WIDTH`、`SHEET_MAX_HEIGHT` 或 `SHEET_MAX_PIXELS`，单元格就缩到九成再试，像给行李箱反复调整叠法。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "budget",
+     "sheet"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "budget": [
+      {
+       "k": "input",
+       "v": "13 PNG",
+       "tone": "ok",
+       "lines": [
+        "13 PNG"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "frames",
+       "v": "13 / 240",
+       "tone": "ok",
+       "lines": [
+        "13 / 240"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "quality",
+       "v": "80 待试",
+       "tone": "ok",
+       "lines": [
+        "80 待试"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "sheet",
+       "v": "6 columns / 3 rows",
+       "tone": "ok",
+       "lines": [
+        "6 columns / 3 rows"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "bytes",
+       "v": "7694",
+       "tone": "default",
+       "lines": [
+        "7694"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "sheet": {
+      "text": "↻ 量尺寸",
+      "tone": "accent"
+     }
+    },
+    "active_edges": [
+     1
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#_sheet",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#_sheet",
+       "call": "width, height, columns, data = _sheet(frames, 320)",
+       "gist": "把十三帧摆进有尺寸上限的网格，并编码成 WebP 字节",
+       "in": [
+        {
+         "var": "frames",
+         "rows": [
+          {
+           "k": "original_count",
+           "v": "13"
+          },
+          {
+           "k": "fps",
+           "v": "12.0"
+          },
+          {
+           "k": "width",
+           "v": "320"
+          }
+         ],
+         "type": "list",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "sheet",
+         "rows": [
+          {
+           "k": "width",
+           "v": "320"
+          },
+          {
+           "k": "height",
+           "v": "180"
+          },
+          {
+           "k": "columns",
+           "v": "6",
+           "mark": true
+          },
+          {
+           "k": "rows",
+           "v": "3"
+          },
+          {
+           "k": "sheet_bytes",
+           "v": "7694"
+          }
+         ],
+         "type": "dict",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "按帧宽算出六列，避免网格超宽",
+         "target": "src/atlas_explainer/media.py#_sheet",
+         "lines": [
+          272,
+          272
+         ],
+         "reads": [
+          "original_count",
+          "width"
+         ],
+         "writes": [
+          "width"
+         ]
+        },
+        {
+         "text": "宽高和解码像素一起不过界才收工",
+         "target": "src/atlas_explainer/media.py#_sheet",
+         "lines": [
+          274,
+          275
+         ],
+         "reads": [
+          "width",
+          "original_count"
+         ],
+         "writes": [
+          "width"
+         ]
+        },
+        {
+         "text": "质量从八十降到四十，先挑能装下的",
+         "target": "src/atlas_explainer/media.py#_sheet",
+         "lines": [
+          289,
+          289
+         ],
+         "reads": [
+          "width"
+         ],
+         "writes": [
+          "width"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "字节数不过预算，就不必委屈画质",
+    "detail": "真正狠的是字节这一刀。`SHEET_BUDGET` 给一张雪碧图划了 900000 字节，`_sheet` 从质量 80 开始编码，只要 `len(data)` 装得下就立刻停。motion 这张只有 7694 字节，第一档就过关，画质不用往下掉。要是素材很大，65、50、40 会依次试过去；再装不下，前面缩小单元格的循环已经先替浏览器减过解码压力了。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "budget",
+     "sheet"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "budget": [
+      {
+       "k": "input",
+       "v": "13 PNG",
+       "tone": "ok",
+       "lines": [
+        "13 PNG"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "frames",
+       "v": "13 / 240",
+       "tone": "ok",
+       "lines": [
+        "13 / 240"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "quality",
+       "v": "80 命中",
+       "tone": "ok",
+       "lines": [
+        "80 命中"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "sheet",
+       "v": "motion.webp",
+       "tone": "ok",
+       "lines": [
+        "motion.webp"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "bytes",
+       "v": "7694 / 900000",
+       "tone": "ok",
+       "lines": [
+        "7694 / 900000"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "budget": {
+      "text": "✓ 预算通过",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     1
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#SHEET_BUDGET",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#SHEET_BUDGET",
+       "gist": "单张雪碧图最多 900000 字节，编码质量逐档让位"
+      },
+      {
+       "target": "src/atlas_explainer/media.py#_sheet",
+       "call": "width, height, columns, data = _sheet(frames, 320)",
+       "gist": "第一档质量就够小，保留 WebP 字节与网格尺寸",
+       "in": [
+        {
+         "var": "sheet",
+         "rows": [
+          {
+           "k": "width",
+           "v": "320"
+          },
+          {
+           "k": "height",
+           "v": "180"
+          },
+          {
+           "k": "columns",
+           "v": "6"
+          },
+          {
+           "k": "rows",
+           "v": "3"
+          },
+          {
+           "k": "sheet_bytes",
+           "v": "7694"
+          }
+         ],
+         "type": "dict",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "sheet",
+         "rows": [
+          {
+           "k": "width",
+           "v": "320"
+          },
+          {
+           "k": "height",
+           "v": "180"
+          },
+          {
+           "k": "columns",
+           "v": "6"
+          },
+          {
+           "k": "rows",
+           "v": "3"
+          },
+          {
+           "k": "sheet_bytes",
+           "v": "7694",
+           "mark": true
+          }
+         ],
+         "type": "dict",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "每档都真正编码一次 WebP",
+         "target": "src/atlas_explainer/media.py#_sheet",
+         "lines": [
+          292,
+          292
+         ],
+         "reads": [
+          "width",
+          "height",
+          "columns",
+          "rows"
+         ],
+         "writes": [
+          "sheet_bytes"
+         ]
+        },
+        {
+         "text": "不超 900000 字节就停止降质",
+         "target": "src/atlas_explainer/media.py#_sheet",
+         "lines": [
+          296,
+          297
+         ],
+         "reads": [
+          "sheet_bytes"
+         ],
+         "writes": [
+          "sheet_bytes"
+         ]
+        },
+        {
+         "text": "把尺寸、列数和图片字节一起交出去",
+         "target": "src/atlas_explainer/media.py#_sheet",
+         "lines": [
+          298,
+          298
+         ],
+         "reads": [
+          "width",
+          "height",
+          "columns",
+          "sheet_bytes"
+         ],
+         "writes": [
+          "width",
+          "height",
+          "columns",
+          "sheet_bytes"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "manifest 记账，webp 落盘，支线也带来源指纹",
+    "detail": "`bake_anim` 把帧数、fps、列数、字幕和 `sources` 写进 `motion.json`，同一批字节落成 `motion.webp`。它和 media-showcase 的 `stages`、`survivors`、`labels` 是同类清单，只是多一张位图。`sources` 记着每张 PNG 与 `bake.yaml` 的哈希，换了帧没重烘焙，lint 会认出来。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "budget",
+     "sheet",
+     "registry"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "budget": [
+      {
+       "k": "input",
+       "v": "13 PNG",
+       "tone": "ok",
+       "lines": [
+        "13 PNG"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "frames",
+       "v": "13",
+       "tone": "ok",
+       "lines": [
+        "13"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "quality",
+       "v": "80",
+       "tone": "ok",
+       "lines": [
+        "80"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "sheet",
+       "v": "motion.webp",
+       "tone": "ok",
+       "lines": [
+        "motion.webp"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "bytes",
+       "v": "7694",
+       "tone": "ok",
+       "lines": [
+        "7694"
+       ],
+       "stacked": false
+      }
+     ],
+     "registry": [
+      {
+       "k": null,
+       "v": "stages.json: kind=scene",
+       "tone": "default",
+       "lines": [
+        "stages.json: kind=scene"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "survivors.json: kind=chart",
+       "tone": "default",
+       "lines": [
+        "survivors.json: kind=chart"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "labels.json: kind=chart",
+       "tone": "default",
+       "lines": [
+        "labels.json: kind=chart"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "motion.json: kind=anim 支线",
+       "tone": "accent",
+       "lines": [
+        "motion.json: kind=anim 支线"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "sheet": {
+      "text": "✓ 双文件落盘",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     1,
+     0
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#bake_anim",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#bake_anim",
+       "call": "motion_summary = bake_anim(Path('examples/renderer-imports'), 'motion', {'frames': 'media/src/motion/frames/*.png', 'fps': 12, 'width': 320}, None)",
+       "gist": "把一张雪碧图和一份带来源哈希的清单写进媒体目录",
+       "in": [
+        {
+         "var": "sheet",
+         "rows": [
+          {
+           "k": "width",
+           "v": "320"
+          },
+          {
+           "k": "height",
+           "v": "180"
+          },
+          {
+           "k": "columns",
+           "v": "6"
+          },
+          {
+           "k": "rows",
+           "v": "3"
+          },
+          {
+           "k": "sheet_bytes",
+           "v": "7694"
+          }
+         ],
+         "type": "dict",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        },
+        {
+         "var": "manifest",
+         "rows": [
+          {
+           "k": "kind",
+           "v": "'anim'"
+          },
+          {
+           "k": "id",
+           "v": "'motion'"
+          },
+          {
+           "k": "fps",
+           "v": "12.0"
+          },
+          {
+           "k": "columns",
+           "v": "6"
+          }
+         ],
+         "type": "dict",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        },
+        {
+         "var": "motion_summary",
+         "rows": [
+          {
+           "k": "kind",
+           "v": "'anim'"
+          },
+          {
+           "k": "frames",
+           "v": "13"
+          },
+          {
+           "k": "sheet_bytes",
+           "v": "7694"
+          },
+          {
+           "k": "sheet",
+           "v": "'media/motion.webp'"
+          }
+         ],
+         "type": "dict",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "motion_summary",
+         "rows": [
+          {
+           "k": "kind",
+           "v": "'anim'"
+          },
+          {
+           "k": "frames",
+           "v": "13"
+          },
+          {
+           "k": "sheet_bytes",
+           "v": "7694"
+          },
+          {
+           "k": "sheet",
+           "v": "'media/motion.webp'",
+           "mark": true
+          }
+         ],
+         "type": "dict",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        },
+        {
+         "var": "manifest",
+         "rows": [
+          {
+           "k": "kind",
+           "v": "'anim'"
+          },
+          {
+           "k": "id",
+           "v": "'motion'"
+          },
+          {
+           "k": "fps",
+           "v": "12.0"
+          },
+          {
+           "k": "columns",
+           "v": "6"
+          },
+          {
+           "k": "sources",
+           "v": "14 file hashes",
+           "sub": [
+            [
+             "media/src/motion/frames/0000.png",
+             "'dc500cf987cebe1b'"
+            ],
+            [
+             "media/bake.yaml",
+             "'d7f7c5e985aa63eb'"
+            ]
+           ]
+          }
+         ],
+         "type": "dict",
+         "more": [
+          {
+           "k": "main_card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "main_media",
+           "v": "'stages, survivors, labels'"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "把图片字节写成 motion.webp",
+         "target": "src/atlas_explainer/media.py#bake_anim",
+         "lines": [
+          380,
+          380
+         ],
+         "reads": [
+          "sheet_bytes"
+         ],
+         "writes": [
+          "sheet"
+         ]
+        },
+        {
+         "text": "清单记下帧数、节奏和网格列数",
+         "target": "src/atlas_explainer/media.py#bake_anim",
+         "lines": [
+          386,
+          399
+         ],
+         "reads": [
+          "sheet_bytes",
+          "width",
+          "height",
+          "columns"
+         ],
+         "writes": [
+          "frames"
+         ]
+        },
+        {
+         "text": "返回给 CLI 的摘要只带必要数字",
+         "target": "src/atlas_explainer/media.py#bake_anim",
+         "lines": [
+          403,
+          403
+         ],
+         "reads": [
+          "frames",
+          "sheet_bytes"
+         ],
+         "writes": [
+          "sheet"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "进单页前，文件名变成一段 data URI",
+    "detail": "`load_media` 只认页面真正引用的名字，media-showcase 会带出 `stages`、`survivors`、`labels`。如果某张卡还挂了 motion，`inline_media` 会深拷贝它的清单，把 `sheet` 从 `motion.webp` 换成整段 `data:image/webp` base64。这一步之后，浏览器不用再找旁边的文件，卡片已经把所有像素背在身上了。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "main",
+     "registry",
+     "sheet"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "main": [
+      {
+       "k": "stage",
+       "v": "pack",
+       "tone": "ok",
+       "lines": [
+        "pack"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "scene",
+       "v": "stages 5 steps",
+       "tone": "ok",
+       "lines": [
+        "stages 5 steps"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "chart",
+       "v": "survivors + labels",
+       "tone": "ok",
+       "lines": [
+        "survivors + labels"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "chart",
+       "v": "labels interactive",
+       "tone": "default",
+       "lines": [
+        "labels interactive"
+       ],
+       "stacked": false
+      }
+     ],
+     "budget": [
+      {
+       "k": "input",
+       "v": "13 PNG",
+       "tone": "ok",
+       "lines": [
+        "13 PNG"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "frames",
+       "v": "13",
+       "tone": "ok",
+       "lines": [
+        "13"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "quality",
+       "v": "80",
+       "tone": "ok",
+       "lines": [
+        "80"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "sheet",
+       "v": "data:image/webp;base64",
+       "tone": "ok",
+       "lines": [
+        "data:image/webp;base64"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "bytes",
+       "v": "7694",
+       "tone": "ok",
+       "lines": [
+        "7694"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "registry": {
+      "text": "✓ 清单已内联",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     0,
+     1
+    ],
+    "code": {
+     "target": "src/atlas_explainer/pack.py#load_media",
+     "units": [
+      {
+       "target": "src/atlas_explainer/pack.py#load_media",
+       "call": "media, errors = load_media(Path('examples/media-showcase'))",
+       "gist": "按页面引用把主线三份烘焙清单读成名字到对象的表",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "media",
+           "v": "'stages, survivors, labels'"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "out": [
+        {
+         "var": "media",
+         "rows": [
+          {
+           "k": "stages",
+           "v": "scene manifest",
+           "sub": [
+            [
+             "kind",
+             "'scene'"
+            ],
+            [
+             "steps",
+             "5"
+            ],
+            [
+             "nodes",
+             "4"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "survivors",
+           "v": "chart manifest",
+           "sub": [
+            [
+             "kind",
+             "'chart'"
+            ],
+            [
+             "interactive",
+             "False"
+            ]
+           ]
+          },
+          {
+           "k": "labels",
+           "v": "chart manifest",
+           "sub": [
+            [
+             "kind",
+             "'chart'"
+            ],
+            [
+             "interactive",
+             "True"
+            ]
+           ]
+          },
+          {
+           "k": "errors",
+           "v": "[]"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "只收页面真正写出的 atlas-media 名字",
+         "target": "src/atlas_explainer/pack.py#load_media",
+         "lines": [
+          410,
+          410
+         ],
+         "reads": [
+          "name",
+          "media"
+         ],
+         "writes": [
+          "stages"
+         ]
+        },
+        {
+         "text": "逐个读清单，并顺手跳过作者写的 vl 规格",
+         "target": "src/atlas_explainer/pack.py#load_media",
+         "lines": [
+          452,
+          452
+         ],
+         "reads": [
+          "media"
+         ],
+         "writes": [
+          "stages"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/atlas_explainer/pack.py#inline_media",
+       "call": "media = inline_media(Path('examples/renderer-imports'), media, ['motion'])",
+       "gist": "把动画清单里的雪碧图文件名换成可直接显示的 data URI",
+       "in": [
+        {
+         "var": "media",
+         "rows": [
+          {
+           "k": "motion",
+           "v": "anim manifest",
+           "sub": [
+            [
+             "kind",
+             "'anim'"
+            ],
+            [
+             "sheet",
+             "'motion.webp'"
+            ],
+            [
+             "frames",
+             "13"
+            ],
+            [
+             "sheet_bytes",
+             "7694"
+            ]
+           ]
+          },
+          {
+           "k": "stages",
+           "v": "scene manifest",
+           "sub": [
+            [
+             "kind",
+             "'scene'"
+            ],
+            [
+             "steps",
+             "5"
+            ],
+            [
+             "nodes",
+             "4"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "media",
+         "rows": [
+          {
+           "k": "motion",
+           "v": "anim manifest inline",
+           "sub": [
+            [
+             "kind",
+             "'anim'"
+            ],
+            [
+             "sheet",
+             "'data:image/webp;base64,UklGRi74AA'"
+            ],
+            [
+             "frames",
+             "13"
+            ],
+            [
+             "sheet_bytes",
+             "7694"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "stages",
+           "v": "scene manifest",
+           "sub": [
+            [
+             "kind",
+             "'scene'"
+            ],
+            [
+             "steps",
+             "5"
+            ],
+            [
+             "nodes",
+             "4"
+            ]
+           ]
+          },
+          {
+           "k": "sheet",
+           "v": "'data:image/webp;base64,UklGRi74AA'"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "只处理这次打包点名的媒体",
+         "target": "src/atlas_explainer/pack.py#inline_media",
+         "lines": [
+          467,
+          467
+         ],
+         "reads": [
+          "motion",
+          "stages"
+         ],
+         "writes": [
+          "sheet"
+         ]
+        },
+        {
+         "text": "雪碧图换成内联 base64 字符串",
+         "target": "src/atlas_explainer/pack.py#inline_media",
+         "lines": [
+          474,
+          474
+         ],
+         "reads": [
+          "motion"
+         ],
+         "writes": [
+          "sheet"
+         ]
+        },
+        {
+         "text": "把改写后的清单放回注册表",
+         "target": "src/atlas_explainer/pack.py#inline_media",
+         "lines": [
+          475,
+          475
+         ],
+         "reads": [
+          "motion",
+          "stages"
+         ],
+         "writes": [
+          "sheet"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "注册表封进单页，所有媒体共用一个总预算",
+    "detail": "`pack_html` 把三份主线清单和支线 motion 写进 `atlas-media-registry`，再放入 v1.css、v1.js 与 Vega 运行时。它先写 doctype 和 CSP，作者字节排在后面。`MAX_MEDIA_BYTES` 是 2000000 字节总闸，motion 的 7694 字节也得算进去。像素不能搜索，换主题也不如活体场景灵活，所以 README 把 scene 当默认。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "main",
+     "registry",
+     "cap"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "main": [
+      {
+       "k": "stage",
+       "v": "packed",
+       "tone": "ok",
+       "lines": [
+        "packed"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "scene",
+       "v": "stages 5 steps",
+       "tone": "ok",
+       "lines": [
+        "stages 5 steps"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "chart",
+       "v": "survivors + labels",
+       "tone": "ok",
+       "lines": [
+        "survivors + labels"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "chart",
+       "v": "labels interactive",
+       "tone": "default",
+       "lines": [
+        "labels interactive"
+       ],
+       "stacked": false
+      }
+     ],
+     "budget": [
+      {
+       "k": "input",
+       "v": "13 PNG",
+       "tone": "ok",
+       "lines": [
+        "13 PNG"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "frames",
+       "v": "13",
+       "tone": "ok",
+       "lines": [
+        "13"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "quality",
+       "v": "80",
+       "tone": "ok",
+       "lines": [
+        "80"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "sheet",
+       "v": "registry 内联",
+       "tone": "ok",
+       "lines": [
+        "registry 内联"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "bytes",
+       "v": "7694 / 2000000",
+       "tone": "ok",
+       "lines": [
+        "7694 / 2000000"
+       ],
+       "stacked": false
+      }
+     ],
+     "registry": [
+      {
+       "k": null,
+       "v": "stages.json: kind=scene",
+       "tone": "default",
+       "lines": [
+        "stages.json: kind=scene"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "survivors.json: kind=chart",
+       "tone": "default",
+       "lines": [
+        "survivors.json: kind=chart"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "labels.json: kind=chart",
+       "tone": "default",
+       "lines": [
+        "labels.json: kind=chart"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "motion.json: kind=anim 支线",
+       "tone": "accent",
+       "lines": [
+        "motion.json: kind=anim 支线"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "registry 封进 CSP 单页",
+       "tone": "accent",
+       "lines": [
+        "registry 封进 CSP 单页"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "cap": {
+      "text": "✓ 零外链",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     0,
+     2
+    ],
+    "code": {
+     "target": "src/atlas_explainer/pack.py#MAX_MEDIA_BYTES",
+     "units": [
+      {
+       "target": "src/atlas_explainer/pack.py#MAX_MEDIA_BYTES",
+       "gist": "整张卡的媒体总量封顶 2000000 字节，Vega 运行时也计入"
+      },
+      {
+       "target": "src/atlas_explainer/pack.py#pack_html",
+       "call": "page = pack_html(html, {'language': 'en'}, media, True)",
+       "gist": "把内联媒体注册表、套件和 CSP 写进一张无外链单页",
+       "in": [
+        {
+         "var": "media",
+         "rows": [
+          {
+           "k": "stages",
+           "v": "scene manifest",
+           "sub": [
+            [
+             "kind",
+             "'scene'"
+            ],
+            [
+             "steps",
+             "5"
+            ],
+            [
+             "nodes",
+             "4"
+            ]
+           ]
+          },
+          {
+           "k": "survivors",
+           "v": "chart manifest",
+           "sub": [
+            [
+             "kind",
+             "'chart'"
+            ],
+            [
+             "interactive",
+             "False"
+            ]
+           ]
+          },
+          {
+           "k": "labels",
+           "v": "chart manifest",
+           "sub": [
+            [
+             "kind",
+             "'chart'"
+            ],
+            [
+             "interactive",
+             "True"
+            ]
+           ]
+          },
+          {
+           "k": "motion",
+           "v": "anim manifest inline",
+           "sub": [
+            [
+             "kind",
+             "'anim'"
+            ],
+            [
+             "sheet",
+             "'data:image/webp;base64,UklGRi74AA'"
+            ],
+            [
+             "frames",
+             "13"
+            ],
+            [
+             "sheet_bytes",
+             "7694"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "html",
+         "rows": [
+          {
+           "k": "css",
+           "v": "'atlas-kit:1.css'"
+          },
+          {
+           "k": "js",
+           "v": "'atlas-kit:1.js'"
+          },
+          {
+           "k": "payload",
+           "v": "'{}'"
+          },
+          {
+           "k": "page",
+           "v": "'unpacked'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "out": [
+        {
+         "var": "page",
+         "rows": [
+          {
+           "k": "prefix",
+           "v": "'<!doctype html>\\n'"
+          },
+          {
+           "k": "registry",
+           "v": "application/json script",
+           "sub": [
+            [
+             "stages",
+             "5"
+            ],
+            [
+             "survivors",
+             "29622"
+            ],
+            [
+             "labels",
+             "72165"
+            ],
+            [
+             "motion",
+             "7694"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "csp",
+           "v": "'default-src none with script hashes'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "steps": [
+        {
+         "text": "把全部媒体序列化并转义尖括号",
+         "target": "src/atlas_explainer/pack.py#pack_html",
+         "lines": [
+          921,
+          921
+         ],
+         "reads": [
+          "stages",
+          "survivors",
+          "labels",
+          "motion"
+         ],
+         "writes": [
+          "registry"
+         ]
+        },
+        {
+         "text": "策略与文档类型写在任何作者字节之前",
+         "target": "src/atlas_explainer/pack.py#pack_html",
+         "lines": [
+          929,
+          929
+         ],
+         "reads": [
+          "css",
+          "js"
+         ],
+         "writes": [
+          "prefix"
+         ]
+        },
+        {
+         "text": "前缀拼上页面，单页就封好了",
+         "target": "src/atlas_explainer/pack.py#pack_html",
+         "lines": [
+          936,
+          936
+         ],
+         "reads": [
+          "payload",
+          "page",
+          "css",
+          "js"
+         ],
+         "writes": [
+          "csp"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "baked_at": "2026-12-02T06:55:04+00:00",
+ "sources": {
+  "media/scenes/decision.yaml": "11994e35b2445708"
+ }
+}

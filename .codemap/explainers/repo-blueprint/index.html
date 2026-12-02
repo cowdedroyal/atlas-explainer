@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>0. 一张讲解卡怎样变成离线单页</title>
+  <link rel="stylesheet" href="atlas-kit:1.css">
+</head>
+<body>
+  <ex-map><span class="on">0. 全景链路</span><i>→</i><span>1. 活体场景</span><i>→</i><span>2. 雪碧刹车</span><i>→</i><span>3. 双闸隔离</span></ex-map>
+  <p class="ex-lead">先跟住 media-showcase 这一张卡：从作者敲下 bake，到 dist/cards 里一张能点、能读、能放映的零外链页面，中间到底交出了哪些东西？</p>
+  <details class="ex-quiz">
+    <summary>先想十秒：Vega 图表和五步场景要跟讲解一起离线打开，为什么不能把运行时和图片挂成普通外链？</summary>
+    <p>因为卡片会进 <code>sandbox=&quot;allow-scripts&quot;</code> 的 iframe，CSP 又是 <code>default-src &#x27;none&#x27;</code>。外链不是加载失败，就是给作者页开了网络口子，所以只能在作者期烘焙、打包期内联。</p>
+  </details>
+  <ex-scene src="atlas-media:blueprint" source="illustrative" caption="media-showcase 从命令、配置、媒体清单到零外链单页的七站交接。"></ex-scene>
+  <ex-brief>
+    <div><b>改代码找哪儿</b><span>入口看 <a href="atlas://src/atlas_explainer/cli.py#main">main</a>，烘焙主线看 <a href="atlas://src/atlas_explainer/media.py#bake_card">bake_card</a>，打包与安全看 <a href="atlas://src/atlas_explainer/pack.py#pack_html">pack_html</a>。</span></div>
+    <div><b>容易踩的坑</b><span>别把 <code>v1.js</code> 的内层函数写成源码符号 ID，当前索引没拆出它们；也别在作者 HTML 里塞外链、事件处理器或自定义脚本，<code>lint_card</code> 会直接拦下。</span></div>
+  </ex-brief>
+  <script src="atlas-kit:1.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+# An explainer card. Written via `codeatlas card apply`.
+kit: 1
+id: repo-blueprint
+kind: blueprint
+title: 0. 一张讲解卡怎样变成离线单页
+questions:
+- 先跟住 media-showcase 这一张卡：从作者敲下 bake，到 dist/cards 里一张能点、能读、能放映的零外链页面，中间到底交出了哪些东西？
+summary: CLI 收命令，media.py 把场景与图表烘成清单，pack.py 查完安全契约再把套件、媒体和 CSP 合成单页。
+anchors:
+- src/atlas_explainer/cli.py#main
+- src/atlas_explainer/media.py#bake_config
+- src/atlas_explainer/media.py#bake_chart
+- src/atlas_explainer/media.py#bake_scene
+- src/atlas_explainer/media.py#bake_card
+- src/atlas_explainer/pack.py#lint_card
+- src/atlas_explainer/pack.py#pack_html
+- README.md#atlas-explainer/Neural narration
+- README.md#atlas-explainer/Host protocol
+tags:
+- blueprint
+- media
+- pack
+language: zh
+anchor_hashes:
+  src/atlas_explainer/cli.py#main: 0959fea36d451b93
+  src/atlas_explainer/media.py#bake_config: 62a0be6a226fc38f
+  src/atlas_explainer/media.py#bake_chart: 1f05aedc0a92f122
+  src/atlas_explainer/media.py#bake_scene: 84de23bc2f036e8d
+  src/atlas_explainer/media.py#bake_card: 2a8e0d5a0b2fc32a
+  src/atlas_explainer/pack.py#lint_card: 41dadc1480b95d8a
+  src/atlas_explainer/pack.py#pack_html: 77831ca14d8484a2
+  README.md#atlas-explainer/Neural narration: 2d19a862e14383ca
+  README.md#atlas-explainer/Host protocol: d517a330cb29d8b0
+run: run-20261202-145508
+at: '2026-12-02T14:55:08'

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>★ 3. 作者 HTML 一律不可信：lint 与 CSP 双闸门</title>
+  <link rel="stylesheet" href="atlas-kit:1.css">
+</head>
+<body>
+  <ex-map><span>0. 全景链路</span><i>→</i><span>1. 活体场景</span><i>→</i><span>2. 雪碧刹车</span><i>→</i><span class="on">★ 3. 双闸隔离</span></ex-map>
+  <p class="ex-lead">一张作者写的卡片要进读者的代码地图，凭什么允许它带脚本、外链或一大段来源不明的图片？</p>
+  <ex-scene src="atlas-media:decision" source="illustrative" caption="media-showcase 从作者页面到 lint 放行、媒体核对、CSP 单页，再到无同源沙箱与消息协议。"></ex-scene>
+  <ex-tradeoff>
+    <ex-alt label="平庸/直觉做法：相信作者不写坏脚本，CSP 再开两个放宽项">任意 script、on 事件、http 外链和 SVG 里的 SMIL 都能绕开肉眼审查。给 CSP 加 unsafe-inline 或 unsafe-eval 更省事，可第三方图表运行时也就有了动态执行空间。</ex-alt>
+    <ex-pick label="本仓破局巧思：作者内容与运行时授权彻底分家 [有据：src/atlas_explainer/pack.py:808-936]"><code>lint_card</code> 先按 <code>_Scan._start</code> 与 <code>_url_allowed</code> 逐标签收口，<code>pack_html</code> 再把 doctype、charset、CSP 写在任何作者字节之前。交互图表走 vendored 解释器，脚本白名单只认打包器亲手写下的哈希。<b>真实代价</b>：[有据：README.md:125-132] labels 开交互会内联约 550 KB 运行时并计入 2000000 字节媒体预算；[有据：src/atlas_explainer/pack.py:864-869] kit 或运行时改一个字节，所有卡片 CSP 都要重算；[有据：README.md:178-180] srcdoc 会继承宿主 CSP，宿主策略不能比卡片更严。</ex-pick>
+  </ex-tradeoff>
+  <h3>面试被追问也不卡壳</h3>
+  <details class="ex-quiz">
+    <summary>追问 1（伪策略）：作者在自己的 HTML 注释里藏一个假的 head 标签，能把 CSP 挤到后面吗？</summary>
+    <p>不能。<a href="atlas://src/atlas_explainer/pack.py#pack_html">pack_html</a> 把 prefix 直接拼在作者 HTML 之前，<a href="atlas://tests/test_csp.py#test_policy_precedes_every_author_byte_and_a_fake_head_cannot_move_it">test_policy_precedes_every_author_byte_and_a_fake_head_cannot_move_it</a> 专门验证注释和属性里的假 head 都搬不动策略。</p>
+  </details>
+  <details class="ex-quiz">
+    <summary>追问 2（交互图表）：为什么 media-showcase 的 labels 能保留 tooltip 和图例点选，却不用给 CSP 开 unsafe-eval？</summary>
+    <p><a href="atlas://src/atlas_explainer/pack.py#pack_html">pack_html</a> 内联的是 vega.min.js 加 vega-interpreter.min.js，解释器不走动态编译。<a href="atlas://src/atlas_explainer/pack.py#_csp">_csp</a> 只把这两段和 v1.js 的原文哈希写进 script-src，作者脚本没有对应哈希。</p>
+  </details>
+  <ex-brief>
+    <div><b>改代码找哪儿</b><span>改标签白名单看 <a href="atlas://src/atlas_explainer/pack.py#_Scan._start">_Scan._start</a> 与 <a href="atlas://src/atlas_explainer/pack.py#_url_allowed">_url_allowed</a>；改单页封装看 <a href="atlas://src/atlas_explainer/pack.py#pack_html">pack_html</a>、<a href="atlas://src/atlas_explainer/pack.py#_csp">_csp</a> 和 <a href="atlas://src/atlas_explainer/pack.py#_script_hash">_script_hash</a>。</span></div>
+    <div><b>容易踩的坑</b><span>① 改 v1.js 或 vendored 运行时后必须重新打包并重算哈希；② srcdoc 会继承宿主 CSP，宿主策略不能更严；③ 没装 Chrome 时几何审计只给 warning，别把 warning 当零问题；④ 交互图表别随手开，约 550 KB 运行时会计入媒体预算。</span></div>
+  </ex-brief>
+  <script src="atlas-kit:1.js"></script>
+</body>
+</html>

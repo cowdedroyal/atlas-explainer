@@ -1,0 +1,1904 @@
+{
+ "kind": "scene",
+ "id": "blueprint",
+ "scene": {
+  "size": [
+   789,
+   640
+  ],
+  "nodes": [
+   {
+    "id": "cli",
+    "kind": "box",
+    "at": [
+     96,
+     85
+    ],
+    "size": [
+     138,
+     62.0
+    ],
+    "text": "CLI 入口",
+    "sub": "bake / lint / pack",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "card",
+    "kind": "record",
+    "at": [
+     370,
+     36
+    ],
+    "size": [
+     324.0,
+     160.0
+    ],
+    "text": "主角卡状态",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "card",
+      "v": "media-showcase",
+      "tone": "default",
+      "lines": [
+       "media-showcase"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "cmd",
+      "v": "bake",
+      "tone": "default",
+      "lines": [
+       "bake"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "assets",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "gate",
+      "v": "未检查",
+      "tone": "default",
+      "lines": [
+       "未检查"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "assets",
+    "kind": "list",
+    "at": [
+     104,
+     262
+    ],
+    "size": [
+     313.0,
+     214.0
+    ],
+    "text": "媒体资产",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": null,
+      "v": "等待 bake.yaml 与场景约定",
+      "tone": "default",
+      "lines": [
+       "等待 bake.yaml 与场景约定"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "bake",
+    "kind": "box",
+    "at": [
+     553,
+     338
+    ],
+    "size": [
+     132,
+     62.0
+    ],
+    "text": "烘焙器",
+    "sub": "media.py",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "lint",
+    "kind": "box",
+    "at": [
+     36,
+     542
+    ],
+    "size": [
+     140,
+     62.0
+    ],
+    "text": "安全闸门",
+    "sub": "pack.py#lint_card",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "pack",
+    "kind": "chip",
+    "at": [
+     312,
+     552
+    ],
+    "size": [
+     153,
+     42.0
+    ],
+    "text": "单页打包",
+    "sub": "CSP + registry + kit",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "reader",
+    "kind": "chip",
+    "at": [
+     601,
+     552
+    ],
+    "size": [
+     152,
+     42.0
+    ],
+    "text": "浏览器放映",
+    "sub": "v1.js + postMessage",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   }
+  ],
+  "edges": [
+   {
+    "from": "cli",
+    "to": "card",
+    "label": "解析命令",
+    "dashed": false,
+    "lines": [
+     "解析命令"
+    ]
+   },
+   {
+    "from": "card",
+    "to": "bake",
+    "label": "读配置",
+    "dashed": false,
+    "lines": [
+     "读配置"
+    ]
+   },
+   {
+    "from": "bake",
+    "to": "assets",
+    "label": "写清单",
+    "dashed": false,
+    "lines": [
+     "写清单"
+    ]
+   },
+   {
+    "from": "assets",
+    "to": "lint",
+    "label": "查新鲜度",
+    "dashed": false,
+    "lines": [
+     "查新鲜度"
+    ]
+   },
+   {
+    "from": "lint",
+    "to": "pack",
+    "label": "放行",
+    "dashed": false,
+    "lines": [
+     "放行"
+    ]
+   },
+   {
+    "from": "pack",
+    "to": "reader",
+    "label": "内联并加载",
+    "dashed": false,
+    "lines": [
+     "内联并加载"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "title": "入口接住命令，先认出是哪张卡",
+    "detail": "手里就一张 `examples/media-showcase`。先在 `main` 里把 `bake examples/media-showcase` 收成参数，再用 `card_dirs` 找到带 `card.yaml` 的目录。这个入口很克制，自己不碰图像算法，只把后面的活分给烘焙、检查和打包，最后统一吐 JSON，方便人和脚本看结果。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "cli",
+     "card"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "card": [
+      {
+       "k": "card",
+       "v": "media-showcase",
+       "tone": "default",
+       "lines": [
+        "media-showcase"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cmd",
+       "v": "bake",
+       "tone": "ok",
+       "lines": [
+        "bake"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "assets",
+       "v": "0",
+       "tone": "ok",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "gate",
+       "v": "未检查",
+       "tone": "default",
+       "lines": [
+        "未检查"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "cli": {
+      "text": "✓ 认出 media-showcase",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     0
+    ],
+    "code": {
+     "target": "src/atlas_explainer/cli.py#main",
+     "units": [
+      {
+       "target": "src/atlas_explainer/cli.py#main",
+       "call": "status = main(['bake', 'examples/media-showcase'])",
+       "gist": "把作者命令解析成对一张卡的工作清单",
+       "in": [
+        {
+         "var": "argv",
+         "rows": [
+          {
+           "k": "argv",
+           "v": "['bake', 'examples/media-showcase']"
+          }
+         ],
+         "type": "list"
+        },
+        {
+         "var": "ap",
+         "rows": [
+          {
+           "k": "prog",
+           "v": "'atlas-explainer'"
+          },
+          {
+           "k": "subparsers",
+           "v": "['bake', 'lint', 'pack']"
+          }
+         ],
+         "type": "ArgumentParser"
+        }
+       ],
+       "out": [
+        {
+         "var": "args",
+         "rows": [
+          {
+           "k": "cmd",
+           "v": "'bake'"
+          },
+          {
+           "k": "path",
+           "v": "[Path('examples/media-showcase')]"
+          }
+         ],
+         "type": "Namespace"
+        },
+        {
+         "var": "dirs",
+         "rows": [
+          {
+           "k": "dirs",
+           "v": "[Path('examples/media-showcase')]"
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "steps": [
+        {
+         "text": "解析 bake 子命令和卡路径",
+         "target": "src/atlas_explainer/cli.py#main",
+         "lines": [
+          29,
+          29
+         ],
+         "reads": [
+          "argv",
+          "prog",
+          "subparsers"
+         ],
+         "writes": [
+          "cmd",
+          "path"
+         ]
+        },
+        {
+         "text": "按 card.yaml 展开目录",
+         "target": "src/atlas_explainer/cli.py#main",
+         "lines": [
+          31,
+          31
+         ],
+         "reads": [
+          "argv",
+          "prog",
+          "subparsers"
+         ],
+         "writes": [
+          "dirs"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "烘焙配置只认三类媒体，别让拼错的名字混进来",
+    "detail": "`bake_config` 去读卡里的 `media/bake.yaml`，拿到 `survivors` 和 `labels` 两张图的配置。这里只允许 `anim`、`chart`、`scene` 三种大类，名字写歪了当场报错，不会等到页面白屏才发现。场景 `stages` 没写进配置也没事，后面按目录约定还能捡回来。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "card",
+     "bake"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "card": [
+      {
+       "k": "card",
+       "v": "media-showcase",
+       "tone": "default",
+       "lines": [
+        "media-showcase"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cmd",
+       "v": "bake",
+       "tone": "ok",
+       "lines": [
+        "bake"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "assets",
+       "v": "survivors + labels + 约定场景",
+       "tone": "ok",
+       "lines": [
+        "survivors + labels + 约定场景"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "gate",
+       "v": "配置合法",
+       "tone": "ok",
+       "lines": [
+        "配置合法"
+       ],
+       "stacked": false
+      }
+     ],
+     "assets": [
+      {
+       "k": null,
+       "v": "等待 bake.yaml 与场景约定",
+       "tone": "default",
+       "lines": [
+        "等待 bake.yaml 与场景约定"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chart.survivors.spec = survivors.vl.json",
+       "tone": "accent",
+       "lines": [
+        "chart.survivors.spec = survivors.vl.json"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "active_edges": [
+     1
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#bake_config",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#bake_config",
+       "call": "cfg = bake_config(Path('examples/media-showcase'))",
+       "gist": "把烘焙配置读成受约束的媒体名到参数表",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "card",
+           "v": "Path('examples/media-showcase')"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "p",
+         "rows": [
+          {
+           "k": "p",
+           "v": "Path('examples/media-showcase/media/bake.yaml')"
+          },
+          {
+           "k": "exists",
+           "v": "True"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "out": [
+        {
+         "var": "cfg",
+         "rows": [
+          {
+           "k": "chart",
+           "v": "{'survivors': {'spec': 'survivors.vl.json'}, 'labels': {'spec': 'labels.vl.json', 'interactive': True}}",
+           "sub": [
+            [
+             "survivors",
+             "{'spec': 'survivors.vl.json'}"
+            ],
+            [
+             "labels",
+             "{'spec': 'labels.vl.json', 'interactive': True}"
+            ]
+           ]
+          },
+          {
+           "k": "anim",
+           "v": "{}"
+          },
+          {
+           "k": "scene",
+           "v": "{}"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "allowed_keys",
+         "rows": [
+          {
+           "k": "allowed_keys",
+           "v": "('anim', 'chart', 'scene')"
+          }
+         ],
+         "type": "tuple"
+        }
+       ],
+       "steps": [
+        {
+         "text": "定位卡内烘焙配置",
+         "target": "src/atlas_explainer/media.py#bake_config",
+         "lines": [
+          149,
+          149
+         ],
+         "reads": [
+          "card",
+          "exists"
+         ],
+         "writes": [
+          "allowed_keys"
+         ]
+        },
+        {
+         "text": "读取 YAML 映射",
+         "target": "src/atlas_explainer/media.py#bake_config",
+         "lines": [
+          153,
+          153
+         ],
+         "reads": [
+          "card",
+          "p",
+          "exists"
+         ],
+         "writes": [
+          "chart"
+         ]
+        },
+        {
+         "text": "只允许三类媒体键",
+         "target": "src/atlas_explainer/media.py#bake_config",
+         "lines": [
+          161,
+          162
+         ],
+         "reads": [
+          "card",
+          "p",
+          "exists"
+         ],
+         "writes": [
+          "anim",
+          "scene"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "两张图表先在作者机器上烘成明暗两套图",
+    "detail": "`bake_chart` 把 Vega-Lite 里的 `data.url` 换成卡内 CSV 文本，再给 light 和 dark 各画一张 SVG。`survivors` 留静态图就够，`labels` 因为页面写了 interactive，会多编译一份能响应点选的 Vega 规格。烘焙时禁止外部基址，卡片将来自然不用联网。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "bake",
+     "assets"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "card": [
+      {
+       "k": "card",
+       "v": "media-showcase",
+       "tone": "default",
+       "lines": [
+        "media-showcase"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cmd",
+       "v": "bake",
+       "tone": "ok",
+       "lines": [
+        "bake"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "assets",
+       "v": "2 charts / 27350 + 44908 SVG bytes",
+       "tone": "ok",
+       "lines": [
+        "2 charts / 27350 + 44908 SVG bytes"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "gate",
+       "v": "配置合法",
+       "tone": "ok",
+       "lines": [
+        "配置合法"
+       ],
+       "stacked": false
+      }
+     ],
+     "assets": [
+      {
+       "k": null,
+       "v": "等待 bake.yaml 与场景约定",
+       "tone": "default",
+       "lines": [
+        "等待 bake.yaml 与场景约定"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chart.survivors.spec = survivors.vl.json",
+       "tone": "accent",
+       "lines": [
+        "chart.survivors.spec = survivors.vl.json"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chart.labels.vega = light + dark",
+       "tone": "accent",
+       "lines": [
+        "chart.labels.vega = light + dark"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "bake": {
+      "text": "✓ 双主题已内联",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     2
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#bake_chart",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#bake_chart",
+       "call": "result = bake_chart(Path('examples/media-showcase'), 'labels', {'spec': 'labels.vl.json', 'interactive': True})",
+       "gist": "把一张交互式图表烘成双主题图与可运行规格",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "card",
+           "v": "Path('examples/media-showcase')"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "name",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'labels'"
+          }
+         ],
+         "type": "str"
+        },
+        {
+         "var": "cfg",
+         "rows": [
+          {
+           "k": "spec",
+           "v": "'labels.vl.json'"
+          },
+          {
+           "k": "interactive",
+           "v": "True"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "result",
+         "rows": [
+          {
+           "k": "kind",
+           "v": "'chart'"
+          },
+          {
+           "k": "svg_bytes",
+           "v": "44908"
+          },
+          {
+           "k": "interactive",
+           "v": "True"
+          },
+          {
+           "k": "bytes",
+           "v": "72165"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "svg",
+         "rows": [
+          {
+           "k": "light",
+           "v": "'<svg width=\"620\" height=\"280\">'"
+          },
+          {
+           "k": "dark",
+           "v": "'<svg width=\"620\" height=\"280\">'"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "vega",
+         "rows": [
+          {
+           "k": "light",
+           "v": "{'mark': 'bar', 'data': {'values': 'label,category,count'}}"
+          },
+          {
+           "k": "dark",
+           "v": "{'mark': 'bar', 'data': {'values': 'label,category,count'}}"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "把数据文件文本内联进图规格",
+         "target": "src/atlas_explainer/media.py#bake_chart",
+         "lines": [
+          510,
+          510
+         ],
+         "reads": [
+          "card",
+          "name",
+          "spec"
+         ],
+         "writes": [
+          "light",
+          "dark"
+         ]
+        },
+        {
+         "text": "按主题渲染静态图",
+         "target": "src/atlas_explainer/media.py#bake_chart",
+         "lines": [
+          525,
+          525
+         ],
+         "reads": [
+          "card",
+          "name",
+          "spec"
+         ],
+         "writes": [
+          "svg_bytes",
+          "light",
+          "dark"
+         ]
+        },
+        {
+         "text": "交互图追加 Vega 规格",
+         "target": "src/atlas_explainer/media.py#bake_chart",
+         "lines": [
+          526,
+          527
+         ],
+         "reads": [
+          "interactive"
+         ],
+         "writes": [
+          "interactive",
+          "bytes"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "五步场景不烧成图片，而是一份可点开的状态数据",
+    "detail": "`bake_scene` 找到 `media/scenes/stages.yaml`，先让 `normalize_scene` 补齐尺寸、文字换行和每一步的完整状态，再让 `validate_scene` 盯住节点、边和「一帧必须真变了点什么」。最后得到一份 3368 字节的 `stages.json`。读者点第几帧都能读到真文字，不是被烤进像素里的截图。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "bake",
+     "assets"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "card": [
+      {
+       "k": "card",
+       "v": "media-showcase",
+       "tone": "default",
+       "lines": [
+        "media-showcase"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cmd",
+       "v": "bake",
+       "tone": "ok",
+       "lines": [
+        "bake"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "assets",
+       "v": "3 media / stage steps = 5",
+       "tone": "ok",
+       "lines": [
+        "3 media / stage steps = 5"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "gate",
+       "v": "配置合法",
+       "tone": "ok",
+       "lines": [
+        "配置合法"
+       ],
+       "stacked": false
+      }
+     ],
+     "assets": [
+      {
+       "k": null,
+       "v": "等待 bake.yaml 与场景约定",
+       "tone": "default",
+       "lines": [
+        "等待 bake.yaml 与场景约定"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chart.survivors.spec = survivors.vl.json",
+       "tone": "accent",
+       "lines": [
+        "chart.survivors.spec = survivors.vl.json"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chart.labels.vega = light + dark",
+       "tone": "accent",
+       "lines": [
+        "chart.labels.vega = light + dark"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "scene.stages = 4 nodes + 2 edges + 5 steps",
+       "tone": "accent",
+       "lines": [
+        "scene.stages = 4 nodes + 2 edges + 5 steps"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "active_edges": [
+     2
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#bake_scene",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#bake_scene",
+       "call": "scene_result = bake_scene(Path('examples/media-showcase'), 'stages', {})",
+       "gist": "把作者写的活体场景校验并落成清单",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "card",
+           "v": "Path('examples/media-showcase')"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "name",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'stages'"
+          }
+         ],
+         "type": "str"
+        },
+        {
+         "var": "cfg",
+         "rows": [
+          {
+           "k": "cfg",
+           "v": "{}"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "scene_result",
+         "rows": [
+          {
+           "k": "kind",
+           "v": "'scene'"
+          },
+          {
+           "k": "steps",
+           "v": "5"
+          },
+          {
+           "k": "nodes",
+           "v": "4"
+          },
+          {
+           "k": "bytes",
+           "v": "3368"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "scene",
+         "rows": [
+          {
+           "k": "size",
+           "v": "[700, 250]"
+          },
+          {
+           "k": "steps",
+           "v": "[5 scene steps]",
+           "sub": [
+            [
+             "0",
+             "A row arrives with an empty category"
+            ],
+            [
+             "1",
+             "clean fills it in from the label"
+            ],
+            [
+             "2",
+             "index gives the row an id"
+            ],
+            [
+             "3",
+             "split reads the place from a mapping table"
+            ],
+            [
+             "4",
+             "Four stages, three changes"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "errors",
+         "rows": [
+          {
+           "k": "errors",
+           "v": "[]"
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "steps": [
+        {
+         "text": "把 YAML 增量编译成统一场景",
+         "target": "src/atlas_explainer/media.py#bake_scene",
+         "lines": [
+          1693,
+          1693
+         ],
+         "reads": [
+          "card",
+          "name",
+          "cfg"
+         ],
+         "writes": [
+          "size",
+          "steps"
+         ]
+        },
+        {
+         "text": "检查几何与逐帧契约",
+         "target": "src/atlas_explainer/media.py#bake_scene",
+         "lines": [
+          1694,
+          1694
+         ],
+         "reads": [
+          "card",
+          "name",
+          "cfg"
+         ],
+         "writes": [
+          "errors"
+         ]
+        },
+        {
+         "text": "写出场景清单",
+         "target": "src/atlas_explainer/media.py#bake_scene",
+         "lines": [
+          1700,
+          1706
+         ],
+         "reads": [
+          "card",
+          "name",
+          "cfg"
+         ],
+         "writes": [
+          "kind",
+          "nodes",
+          "bytes"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "三份资产汇总，名字撞车当场拦住",
+    "detail": "`bake_card` 把配置和目录约定放一起数一遍，得到 `survivors`、`labels`、`stages` 三个名字。三种媒体都会写 `media/<name>.json`，所以 `_one_kind` 提前拦同名冲突。汇总结果不只是报个数，它还把每张清单的真实大小交给 CLI，后面检查新鲜度也靠这些来源哈希。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "card",
+     "bake",
+     "assets"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "card": [
+      {
+       "k": "card",
+       "v": "media-showcase",
+       "tone": "default",
+       "lines": [
+        "media-showcase"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cmd",
+       "v": "bake",
+       "tone": "ok",
+       "lines": [
+        "bake"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "assets",
+       "v": "survivors + labels + stages",
+       "tone": "ok",
+       "lines": [
+        "survivors + labels + stages"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "gate",
+       "v": "来源哈希已写入",
+       "tone": "ok",
+       "lines": [
+        "来源哈希已写入"
+       ],
+       "stacked": false
+      }
+     ],
+     "assets": [
+      {
+       "k": null,
+       "v": "等待 bake.yaml 与场景约定",
+       "tone": "default",
+       "lines": [
+        "等待 bake.yaml 与场景约定"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chart.survivors.spec = survivors.vl.json",
+       "tone": "accent",
+       "lines": [
+        "chart.survivors.spec = survivors.vl.json"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chart.labels.vega = light + dark",
+       "tone": "accent",
+       "lines": [
+        "chart.labels.vega = light + dark"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "scene.stages = 4 nodes + 2 edges + 5 steps",
+       "tone": "accent",
+       "lines": [
+        "scene.stages = 4 nodes + 2 edges + 5 steps"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "bake_card.ok = True",
+       "tone": "accent",
+       "lines": [
+        "bake_card.ok = True"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "bake": {
+      "text": "✓ 3 份清单",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     1,
+     2
+    ],
+    "code": {
+     "target": "src/atlas_explainer/media.py#bake_card",
+     "units": [
+      {
+       "target": "src/atlas_explainer/media.py#bake_card",
+       "call": "report = bake_card(Path('examples/media-showcase'), only=None, allow_run=None)",
+       "gist": "发现并烘焙一张卡声明的全部媒体",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "card",
+           "v": "Path('examples/media-showcase')"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "only",
+         "rows": [
+          {
+           "k": "only",
+           "v": "None"
+          }
+         ]
+        },
+        {
+         "var": "allow_run",
+         "rows": [
+          {
+           "k": "allow_run",
+           "v": "None"
+          }
+         ]
+        }
+       ],
+       "out": [
+        {
+         "var": "report",
+         "rows": [
+          {
+           "k": "ok",
+           "v": "True"
+          },
+          {
+           "k": "card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "media",
+           "v": "{'survivors': 'chart', 'labels': 'chart', 'stages': 'scene'}",
+           "sub": [
+            [
+             "survivors",
+             "{'svg_bytes': 27350, 'bytes': 29622}"
+            ],
+            [
+             "labels",
+             "{'svg_bytes': 44908, 'bytes': 72165}"
+            ],
+            [
+             "stages",
+             "{'steps': 5, 'bytes': 3368}"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "cfg",
+         "rows": [
+          {
+           "k": "chart",
+           "v": "{'survivors': {'spec': 'survivors.vl.json'}, 'labels': {'spec': 'labels.vl.json', 'interactive': True}}"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "written",
+         "rows": [
+          {
+           "k": "survivors",
+           "v": "{'kind': 'chart', 'interactive': False}"
+          },
+          {
+           "k": "labels",
+           "v": "{'kind': 'chart', 'interactive': True}"
+          },
+          {
+           "k": "stages",
+           "v": "{'kind': 'scene', 'steps': 5}"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "读取这张卡的媒体配置",
+         "target": "src/atlas_explainer/media.py#bake_card",
+         "lines": [
+          1733,
+          1733
+         ],
+         "reads": [
+          "card",
+          "only",
+          "allow_run"
+         ],
+         "writes": [
+          "chart"
+         ]
+        },
+        {
+         "text": "合并配置与目录约定的名字",
+         "target": "src/atlas_explainer/media.py#bake_card",
+         "lines": [
+          1734,
+          1734
+         ],
+         "reads": [
+          "card",
+          "only",
+          "allow_run"
+         ],
+         "writes": [
+          "survivors",
+          "labels",
+          "stages"
+         ]
+        },
+        {
+         "text": "按名调度并汇总产物",
+         "target": "src/atlas_explainer/media.py#bake_card",
+         "lines": [
+          1747,
+          1747
+         ],
+         "reads": [
+          "card",
+          "only",
+          "allow_run"
+         ],
+         "writes": [
+          "ok",
+          "media",
+          "survivors",
+          "labels",
+          "stages"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "打包前先把作者页当成不可信输入审一遍",
+    "detail": "`lint_card` 这关挺较真。它先看 `card.yaml` 有没有按 schema 写，再拿 `_Scan` 扫 HTML 的重复属性、禁用标签、外链、作者脚本和两个 kit 占位符。媒体清单还得存在、没被改旧，页面正文也要守住 120000 字节。示例卡这些问题一个都没有，`problems` 才会是空列表。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "assets",
+     "lint"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "card": [
+      {
+       "k": "card",
+       "v": "media-showcase",
+       "tone": "default",
+       "lines": [
+        "media-showcase"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cmd",
+       "v": "bake",
+       "tone": "ok",
+       "lines": [
+        "bake"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "assets",
+       "v": "survivors + labels + stages",
+       "tone": "ok",
+       "lines": [
+        "survivors + labels + stages"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "gate",
+       "v": "lint problems = []",
+       "tone": "ok",
+       "lines": [
+        "lint problems = []"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "lint": {
+      "text": "✓ 放行",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     3
+    ],
+    "code": {
+     "target": "src/atlas_explainer/pack.py#lint_card",
+     "units": [
+      {
+       "target": "src/atlas_explainer/pack.py#lint_card",
+       "call": "problems = lint_card(Path('examples/media-showcase'))",
+       "gist": "把清单、页面和媒体新鲜度合成放行结论",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "card",
+           "v": "Path('examples/media-showcase')"
+          },
+          {
+           "k": "id",
+           "v": "'media-showcase'"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "html",
+         "rows": [
+          {
+           "k": "html",
+           "v": "'<ex-scene src=\"atlas-media:stages\">'"
+          },
+          {
+           "k": "kit_placeholders",
+           "v": "['atlas-kit:1.css', 'atlas-kit:1.js']"
+          }
+         ],
+         "type": "str"
+        },
+        {
+         "var": "manifest",
+         "rows": [
+          {
+           "k": "kit",
+           "v": "1"
+          },
+          {
+           "k": "language",
+           "v": "'en'"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "problems",
+         "rows": [
+          {
+           "k": "problems",
+           "v": "[]"
+          }
+         ],
+         "type": "list"
+        },
+        {
+         "var": "errors",
+         "rows": [
+          {
+           "k": "errors",
+           "v": "[]"
+          }
+         ],
+         "type": "list"
+        },
+        {
+         "var": "scan",
+         "rows": [
+          {
+           "k": "media",
+           "v": "[('ex-scene', 15, 'stages'), ('ex-chart', 20, 'survivors'), ('ex-chart', 25, 'labels')]"
+          }
+         ],
+         "type": "_Scan",
+         "type_target": "src/atlas_explainer/pack.py#_Scan",
+         "more": [
+          {
+           "k": "errors",
+           "v": "list[str]",
+           "schema": true
+          },
+          {
+           "k": "has_css",
+           "v": "False",
+           "schema": true
+          },
+          {
+           "k": "has_js",
+           "v": "False",
+           "schema": true
+          },
+          {
+           "k": "in_style",
+           "v": "False",
+           "schema": true
+          },
+          {
+           "k": "foreign",
+           "v": "0",
+           "schema": true
+          },
+          {
+           "k": "script_body",
+           "v": "str | None",
+           "schema": true
+          },
+          {
+           "k": "_support_cdata",
+           "v": "False",
+           "schema": true
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "建立 HTML 状态扫描器",
+         "target": "src/atlas_explainer/pack.py#lint_card",
+         "lines": [
+          842,
+          842
+         ],
+         "reads": [
+          "card",
+          "html",
+          "kit_placeholders",
+          "kit",
+          "language"
+         ],
+         "writes": [
+          "media",
+          "has_css",
+          "has_js"
+         ]
+        },
+        {
+         "text": "逐标签检查属性与白名单",
+         "target": "src/atlas_explainer/pack.py#lint_card",
+         "lines": [
+          843,
+          843
+         ],
+         "reads": [
+          "card",
+          "html",
+          "kit_placeholders",
+          "kit",
+          "language"
+         ],
+         "writes": [
+          "errors",
+          "foreign",
+          "in_style"
+         ]
+        },
+        {
+         "text": "再查媒体清单和过期素材",
+         "target": "src/atlas_explainer/pack.py#lint_card",
+         "lines": [
+          855,
+          855
+         ],
+         "reads": [
+          "card",
+          "id",
+          "html",
+          "kit_placeholders",
+          "kit",
+          "language"
+         ],
+         "writes": [
+          "problems"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "最后把套件、媒体和策略写进任何作者字节之前",
+    "detail": "`pack_html` 把 `v1.css`、`v1.js` 和媒体注册表塞回页面，因为 `labels` 带 Vega 规格，连解释器运行时也一起带上。它先写 doctype、语言和 CSP，再拼作者 HTML，伪造的 `head` 也搬不走策略。浏览器随后靠 `v1.js` 重放五步场景、朗读字幕、全屏放映，并用 postMessage 跟宿主同步主题和高度。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "lint",
+     "pack",
+     "reader"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "card": [
+      {
+       "k": "card",
+       "v": "media-showcase",
+       "tone": "default",
+       "lines": [
+        "media-showcase"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "cmd",
+       "v": "pack",
+       "tone": "ok",
+       "lines": [
+        "pack"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "assets",
+       "v": "registry = 3 media",
+       "tone": "ok",
+       "lines": [
+        "registry = 3 media"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "gate",
+       "v": "CSP default-src none",
+       "tone": "ok",
+       "lines": [
+        "CSP default-src none"
+       ],
+       "stacked": false
+      }
+     ],
+     "assets": [
+      {
+       "k": null,
+       "v": "等待 bake.yaml 与场景约定",
+       "tone": "default",
+       "lines": [
+        "等待 bake.yaml 与场景约定"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chart.survivors.spec = survivors.vl.json",
+       "tone": "accent",
+       "lines": [
+        "chart.survivors.spec = survivors.vl.json"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "chart.labels.vega = light + dark",
+       "tone": "accent",
+       "lines": [
+        "chart.labels.vega = light + dark"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "scene.stages = 4 nodes + 2 edges + 5 steps",
+       "tone": "accent",
+       "lines": [
+        "scene.stages = 4 nodes + 2 edges + 5 steps"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "bake_card.ok = True",
+       "tone": "accent",
+       "lines": [
+        "bake_card.ok = True"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "dist/cards/media-showcase/index.html",
+       "tone": "accent",
+       "lines": [
+        "dist/cards/media-showcase/index.html"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "reader": {
+      "text": "✓ 可点可读可放映",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     4,
+     5
+    ],
+    "code": {
+     "target": "src/atlas_explainer/pack.py#pack_html",
+     "units": [
+      {
+       "target": "src/atlas_explainer/pack.py#pack_html",
+       "call": "page = pack_html(html, {'language': 'en'}, {'stages': {'kind': 'scene'}, 'survivors': {'kind': 'chart'}, 'labels': {'kind': 'chart', 'vega': {'light': {'mark': 'bar'}}}}, kit=True)",
+       "gist": "把套件、媒体和安全策略合成零外链单页",
+       "in": [
+        {
+         "var": "html",
+         "rows": [
+          {
+           "k": "html",
+           "v": "'<html lang=\"en\"> with atlas-kit:1.css and atlas-kit:1.js'"
+          },
+          {
+           "k": "media_refs",
+           "v": "['atlas-media:stages', 'atlas-media:survivors', 'atlas-media:labels']"
+          }
+         ],
+         "type": "str"
+        },
+        {
+         "var": "manifest",
+         "rows": [
+          {
+           "k": "language",
+           "v": "'en'"
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "media",
+         "rows": [
+          {
+           "k": "stages",
+           "v": "{'kind': 'scene'}"
+          },
+          {
+           "k": "labels",
+           "v": "{'kind': 'chart', 'vega': {'light': {'mark': 'bar'}}}"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "page",
+         "rows": [
+          {
+           "k": "page",
+           "v": "'<!doctype html> + CSP + registry + kit + authored html'"
+          }
+         ],
+         "type": "str"
+        },
+        {
+         "var": "prefix",
+         "rows": [
+          {
+           "k": "prefix",
+           "v": "'<!doctype html>\\n<html lang=\"en\">\\n<meta charset=\"utf-8\">'"
+          }
+         ],
+         "type": "str"
+        },
+        {
+         "var": "runtime",
+         "rows": [
+          {
+           "k": "runtime",
+           "v": "'vega.min.js + vega-interpreter.min.js'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "steps": [
+        {
+         "text": "读取并内联样式与套件",
+         "target": "src/atlas_explainer/pack.py#pack_html",
+         "lines": [
+          901,
+          901
+         ],
+         "reads": [
+          "html",
+          "media_refs",
+          "language",
+          "stages",
+          "labels"
+         ],
+         "writes": [
+          "page"
+         ]
+        },
+        {
+         "text": "交互图表需要运行时",
+         "target": "src/atlas_explainer/pack.py#pack_html",
+         "lines": [
+          914,
+          919
+         ],
+         "reads": [
+          "stages",
+          "labels"
+         ],
+         "writes": [
+          "runtime"
+         ]
+        },
+        {
+         "text": "策略写在作者 HTML 之前",
+         "target": "src/atlas_explainer/pack.py#pack_html",
+         "lines": [
+          936,
+          936
+         ],
+         "reads": [
+          "html",
+          "media_refs",
+          "language",
+          "stages",
+          "labels"
+         ],
+         "writes": [
+          "page",
+          "prefix"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "README.md#atlas-explainer/Neural narration",
+       "gist": "读者侧放映按钮按语音结束翻页，并与宿主交换主题高度消息"
+      },
+      {
+       "target": "README.md#atlas-explainer/Host protocol",
+       "gist": "沙箱 iframe 只给脚本权限，宿主与卡片靠 postMessage 协作"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "baked_at": "2026-12-02T06:54:58+00:00",
+ "sources": {
+  "media/scenes/blueprint.yaml": "9c2c91e8a3ed1c82"
+ }
+}

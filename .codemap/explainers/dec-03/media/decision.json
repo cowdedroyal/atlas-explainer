@@ -1,0 +1,2322 @@
+{
+ "kind": "scene",
+ "id": "decision",
+ "scene": {
+  "size": [
+   1094,
+   602
+  ],
+  "nodes": [
+   {
+    "id": "authored",
+    "kind": "record",
+    "at": [
+     36,
+     108
+    ],
+    "size": [
+     250.0,
+     160.0
+    ],
+    "text": "作者输入",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "card",
+      "v": "media-showcase",
+      "tone": "default",
+      "lines": [
+       "media-showcase"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "html",
+      "v": "1803 bytes",
+      "tone": "default",
+      "lines": [
+       "1803 bytes"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "media refs",
+      "v": "3",
+      "tone": "default",
+      "lines": [
+       "3"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "kit tags",
+      "v": "2",
+      "tone": "default",
+      "lines": [
+       "2"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "gate",
+    "kind": "record",
+    "at": [
+     422,
+     108
+    ],
+    "size": [
+     250.0,
+     160.0
+    ],
+    "text": "lint 闸门",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "phase",
+      "v": "待扫描",
+      "tone": "default",
+      "lines": [
+       "待扫描"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "urls",
+      "v": "待检查",
+      "tone": "default",
+      "lines": [
+       "待检查"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "problems",
+      "v": "待汇总",
+      "tone": "default",
+      "lines": [
+       "待汇总"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "budget",
+      "v": "120000",
+      "tone": "default",
+      "lines": [
+       "120000"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "media",
+    "kind": "list",
+    "at": [
+     808,
+     36
+    ],
+    "size": [
+     250.0,
+     304.0
+    ],
+    "text": "烘焙清单",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": null,
+      "v": "stages.json: scene",
+      "tone": "default",
+      "lines": [
+       "stages.json: scene"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "survivors.json: chart",
+      "tone": "default",
+      "lines": [
+       "survivors.json: chart"
+      ],
+      "stacked": false
+     },
+     {
+      "k": null,
+      "v": "labels.json: chart interactive",
+      "tone": "default",
+      "lines": [
+       "labels.json: chart interactive"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "packed",
+    "kind": "record",
+    "at": [
+     126,
+     406
+    ],
+    "size": [
+     250.0,
+     160.0
+    ],
+    "text": "pack_html 单页",
+    "sub": null,
+    "tone": "default",
+    "value": null,
+    "dashed": false,
+    "rows": [
+     {
+      "k": "prefix",
+      "v": "未写",
+      "tone": "default",
+      "lines": [
+       "未写"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "runtime",
+      "v": "未注入",
+      "tone": "default",
+      "lines": [
+       "未注入"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "registry",
+      "v": "未序列化",
+      "tone": "default",
+      "lines": [
+       "未序列化"
+      ],
+      "stacked": false
+     },
+     {
+      "k": "script hashes",
+      "v": "0",
+      "tone": "default",
+      "lines": [
+       "0"
+      ],
+      "stacked": false
+     }
+    ]
+   },
+   {
+    "id": "host",
+    "kind": "box",
+    "at": [
+     512,
+     455
+    ],
+    "size": [
+     168,
+     62.0
+    ],
+    "text": "无同源沙箱",
+    "sub": "sandbox=allow-scripts",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   },
+   {
+    "id": "contract",
+    "kind": "chip",
+    "at": [
+     816,
+     465
+    ],
+    "size": [
+     153,
+     42.0
+    ],
+    "text": "postMessage",
+    "sub": "theme / lang / scale",
+    "tone": "default",
+    "value": null,
+    "dashed": false
+   }
+  ],
+  "edges": [
+   {
+    "from": "authored",
+    "to": "gate",
+    "label": "先扫标签",
+    "dashed": false,
+    "lines": [
+     "先扫标签"
+    ]
+   },
+   {
+    "from": "gate",
+    "to": "media",
+    "label": "核对名称",
+    "dashed": false,
+    "lines": [
+     "核对名称"
+    ]
+   },
+   {
+    "from": "media",
+    "to": "packed",
+    "label": "内联注册表",
+    "dashed": false,
+    "lines": [
+     "内联注册表"
+    ]
+   },
+   {
+    "from": "packed",
+    "to": "host",
+    "label": "srcdoc 嵌入",
+    "dashed": false,
+    "lines": [
+     "srcdoc 嵌入"
+    ]
+   },
+   {
+    "from": "host",
+    "to": "contract",
+    "label": "消息同步",
+    "dashed": false,
+    "lines": [
+     "消息同步"
+    ]
+   }
+  ],
+  "steps": [
+   {
+    "title": "作者页面先别急着上桌，lint_card 收走所有字节",
+    "detail": "拿 `media-showcase` 来说，作者只给了 `card.yaml` 和 1803 字节的 `index.html`。页面里三个 `atlas-media:` 引用、两个套件占位符都还算老实，可 `lint_card` 不会先信它。清单先过 schema，HTML 再交给 `_Scan` 逐标签看，作者正文超过 120000 字节就直接早退，连慢吞吞的二次扫描都省了。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "authored",
+     "gate"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "authored": [
+      {
+       "k": "card",
+       "v": "media-showcase",
+       "tone": "ok",
+       "lines": [
+        "media-showcase"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "html",
+       "v": "1803 bytes",
+       "tone": "ok",
+       "lines": [
+        "1803 bytes"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "media refs",
+       "v": "3",
+       "tone": "ok",
+       "lines": [
+        "3"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "kit tags",
+       "v": "2",
+       "tone": "ok",
+       "lines": [
+        "2"
+       ],
+       "stacked": false
+      }
+     ],
+     "gate": [
+      {
+       "k": "phase",
+       "v": "schema + HTML",
+       "tone": "ok",
+       "lines": [
+        "schema + HTML"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "urls",
+       "v": "待检查",
+       "tone": "ok",
+       "lines": [
+        "待检查"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "problems",
+       "v": "待汇总",
+       "tone": "ok",
+       "lines": [
+        "待汇总"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "budget",
+       "v": "120000",
+       "tone": "ok",
+       "lines": [
+        "120000"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "gate": {
+      "text": "↻ 视为不可信",
+      "tone": "accent"
+     }
+    },
+    "active_edges": [
+     0
+    ],
+    "code": {
+     "target": "src/atlas_explainer/pack.py#lint_card",
+     "units": [
+      {
+       "target": "src/atlas_explainer/pack.py#lint_card",
+       "call": "problems = lint_card(Path('examples/media-showcase'))",
+       "gist": "把清单、页面、URL 与预算收成一份问题列表",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "html_bytes",
+           "v": "1803"
+          },
+          {
+           "k": "media_refs",
+           "v": "'stages, survivors, labels'"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "manifest",
+         "rows": [
+          {
+           "k": "id",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "kit",
+           "v": "1"
+          },
+          {
+           "k": "language",
+           "v": "'en'"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "out": [
+        {
+         "var": "problems",
+         "rows": [
+          {
+           "k": "budget",
+           "v": "120000"
+          },
+          {
+           "k": "scan",
+           "v": "'_Scan done'"
+          },
+          {
+           "k": "problems",
+           "v": "[]",
+           "mark": true
+          }
+         ],
+         "type": "list",
+         "more": [
+          {
+           "k": "card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "kit",
+           "v": "1"
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "先量作者页面，超预算就早退",
+         "target": "src/atlas_explainer/pack.py#lint_card",
+         "lines": [
+          838,
+          838
+         ],
+         "reads": [
+          "html_bytes"
+         ],
+         "writes": [
+          "budget"
+         ]
+        },
+        {
+         "text": "新建扫描器并喂入整页",
+         "target": "src/atlas_explainer/pack.py#lint_card",
+         "lines": [
+          842,
+          842
+         ],
+         "reads": [
+          "name"
+         ],
+         "writes": [
+          "scan"
+         ]
+        },
+        {
+         "text": "把扫描和媒体问题汇总返回",
+         "target": "src/atlas_explainer/pack.py#lint_card",
+         "lines": [
+          855,
+          855
+         ],
+         "reads": [
+          "media_refs",
+          "id"
+         ],
+         "writes": [
+          "problems"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "_Scan._start 把重复属性、事件和假套件脚本都记下来",
+    "detail": "`_Scan._start` 像门口的安检员，一个开始标签一个开始标签地摸过去。重复属性会让浏览器只认第一个，必须报；`on` 开头的事件处理器、被塞进 SVG 的脚本、伪装成 `http-equiv` 的策略都不许混过。`media-showcase` 的干净标签在这里留下 `has_css` 和 `has_js`，三个媒体名也顺手进了 `media` 清单。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "authored",
+     "gate",
+     "media"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "gate": [
+      {
+       "k": "phase",
+       "v": "逐标签扫描",
+       "tone": "ok",
+       "lines": [
+        "逐标签扫描"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "urls",
+       "v": "3 refs + 1 link",
+       "tone": "ok",
+       "lines": [
+        "3 refs + 1 link"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "problems",
+       "v": "0",
+       "tone": "ok",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "budget",
+       "v": "1803 / 120000",
+       "tone": "ok",
+       "lines": [
+        "1803 / 120000"
+       ],
+       "stacked": false
+      }
+     ],
+     "media": [
+      {
+       "k": null,
+       "v": "stages.json: scene",
+       "tone": "default",
+       "lines": [
+        "stages.json: scene"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "survivors.json: chart",
+       "tone": "default",
+       "lines": [
+        "survivors.json: chart"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "labels.json: chart interactive",
+       "tone": "default",
+       "lines": [
+        "labels.json: chart interactive"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "stages.json",
+       "v": "scene",
+       "tone": "ok",
+       "lines": [
+        "scene"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "survivors.json",
+       "v": "chart",
+       "tone": "ok",
+       "lines": [
+        "chart"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "labels.json",
+       "v": "chart interactive",
+       "tone": "ok",
+       "lines": [
+        "chart interactive"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "kit: 2 canonical tags",
+       "tone": "accent",
+       "lines": [
+        "kit: 2 canonical tags"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "gate": {
+      "text": "✓ 干净页放行",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     0,
+     1
+    ],
+    "code": {
+     "target": "src/atlas_explainer/pack.py#_Scan._start",
+     "units": [
+      {
+       "target": "src/atlas_explainer/pack.py#_Scan._start",
+       "call": "scan._start('ex-scene', [('src', 'atlas-media:stages'), ('source', 'illustrative'), ('caption', 'A row')], False)",
+       "gist": "把作者标签拆成属性、错误和待查媒体名",
+       "in": [
+        {
+         "var": "self",
+         "rows": [
+          {
+           "k": "errors",
+           "v": "[]"
+          },
+          {
+           "k": "media",
+           "v": "[]"
+          },
+          {
+           "k": "has_css",
+           "v": "False"
+          },
+          {
+           "k": "has_js",
+           "v": "False"
+          }
+         ],
+         "type": "_Scan",
+         "type_target": "src/atlas_explainer/pack.py#_Scan",
+         "more": [
+          {
+           "k": "in_style",
+           "v": "False",
+           "schema": true
+          },
+          {
+           "k": "foreign",
+           "v": "0",
+           "schema": true
+          },
+          {
+           "k": "script_body",
+           "v": "str | None",
+           "schema": true
+          },
+          {
+           "k": "_support_cdata",
+           "v": "False",
+           "schema": true
+          }
+         ]
+        },
+        {
+         "var": "attrs",
+         "rows": [
+          {
+           "k": "tag",
+           "v": "'ex-scene'"
+          },
+          {
+           "k": "src",
+           "v": "'atlas-media:stages'"
+          },
+          {
+           "k": "source",
+           "v": "'illustrative'"
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "out": [
+        {
+         "var": "self",
+         "rows": [
+          {
+           "k": "errors",
+           "v": "[]"
+          },
+          {
+           "k": "media",
+           "v": "[('ex-scene', 9, 'stages')]",
+           "mark": true
+          },
+          {
+           "k": "has_css",
+           "v": "True"
+          },
+          {
+           "k": "has_js",
+           "v": "True"
+          }
+         ],
+         "type": "_Scan",
+         "type_target": "src/atlas_explainer/pack.py#_Scan",
+         "more": [
+          {
+           "k": "in_style",
+           "v": "False",
+           "schema": true
+          },
+          {
+           "k": "foreign",
+           "v": "0",
+           "schema": true
+          },
+          {
+           "k": "script_body",
+           "v": "str | None",
+           "schema": true
+          },
+          {
+           "k": "_support_cdata",
+           "v": "False",
+           "schema": true
+          }
+         ]
+        }
+       ],
+       "steps": [
+        {
+         "text": "禁用标签和事件处理器先打回",
+         "target": "src/atlas_explainer/pack.py#_Scan._start",
+         "lines": [
+          158,
+          159
+         ],
+         "reads": [
+          "tag"
+         ],
+         "writes": [
+          "errors"
+         ]
+        },
+        {
+         "text": "媒体标签必须带 atlas-media 名字",
+         "target": "src/atlas_explainer/pack.py#_Scan._start",
+         "lines": [
+          189,
+          196
+         ],
+         "reads": [
+          "src"
+         ],
+         "writes": [
+          "errors"
+         ]
+        },
+        {
+         "text": "合法名字记进待查清单",
+         "target": "src/atlas_explainer/pack.py#_Scan._start",
+         "lines": [
+          196,
+          196
+         ],
+         "reads": [
+          "tag",
+          "src"
+         ],
+         "writes": [
+          "media"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/atlas_explainer/pack.py#_url_allowed",
+       "call": "allowed = _url_allowed('src', 'atlas-media:stages', 'ex-scene')",
+       "gist": "只给页内链接、烘焙媒体名和内联图片开绿灯",
+       "in": [
+        {
+         "var": "value",
+         "rows": [
+          {
+           "k": "attr",
+           "v": "'src'"
+          },
+          {
+           "k": "tag",
+           "v": "'ex-scene'"
+          },
+          {
+           "k": "value",
+           "v": "'atlas-media:stages'"
+          }
+         ],
+         "type": "str"
+        },
+        {
+         "var": "scheme",
+         "rows": [
+          {
+           "k": "media_scheme",
+           "v": "'atlas-media:'"
+          },
+          {
+           "k": "external",
+           "v": "'https://x.test/a.js'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "out": [
+        {
+         "var": "allowed",
+         "rows": [
+          {
+           "k": "allowed",
+           "v": "True",
+           "mark": true
+          },
+          {
+           "k": "external",
+           "v": "False"
+          }
+         ],
+         "type": "bool"
+        }
+       ],
+       "steps": [
+        {
+         "text": "媒体名只允许出现在指定标签的 src",
+         "target": "src/atlas_explainer/pack.py#_url_allowed",
+         "lines": [
+          101,
+          102
+         ],
+         "reads": [
+          "value",
+          "media_scheme"
+         ],
+         "writes": [
+          "allowed"
+         ]
+        },
+        {
+         "text": "代码地图链接走 atlas 协议",
+         "target": "src/atlas_explainer/pack.py#_url_allowed",
+         "lines": [
+          103,
+          104
+         ],
+         "reads": [
+          "attr"
+         ],
+         "writes": [
+          "allowed"
+         ]
+        },
+        {
+         "text": "其余只认内联位图",
+         "target": "src/atlas_explainer/pack.py#_url_allowed",
+         "lines": [
+          105,
+          105
+         ],
+         "reads": [
+          "attr",
+          "external"
+         ],
+         "writes": [
+          "allowed"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "三个 atlas-media 名字再回到磁盘上逐个对账",
+    "detail": "扫描器只认得名字，真清单还得回 `media/` 目录里找。`load_media` 用 `media_refs` 重新读一遍页面，把 `stages`、`survivors`、`labels` 排好队，再逐个读 JSON。清单里的 `kind`、`sources`、明暗 SVG 和可交互 Vega 都得合规格，缺一个烘焙产物或者作者改了源却没重跑，就别想进下一站。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "gate",
+     "media"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "gate": [
+      {
+       "k": "phase",
+       "v": "媒体对账",
+       "tone": "ok",
+       "lines": [
+        "媒体对账"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "urls",
+       "v": "3 refs 已放行",
+       "tone": "ok",
+       "lines": [
+        "3 refs 已放行"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "problems",
+       "v": "0",
+       "tone": "ok",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "budget",
+       "v": "1803 / 120000",
+       "tone": "ok",
+       "lines": [
+        "1803 / 120000"
+       ],
+       "stacked": false
+      }
+     ],
+     "media": [
+      {
+       "k": null,
+       "v": "stages.json: scene",
+       "tone": "default",
+       "lines": [
+        "stages.json: scene"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "survivors.json: chart",
+       "tone": "default",
+       "lines": [
+        "survivors.json: chart"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "labels.json: chart interactive",
+       "tone": "default",
+       "lines": [
+        "labels.json: chart interactive"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "stages.json",
+       "v": "scene 5 steps",
+       "tone": "ok",
+       "lines": [
+        "scene 5 steps"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "survivors.json",
+       "v": "chart static",
+       "tone": "ok",
+       "lines": [
+        "chart static"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "labels.json",
+       "v": "chart vega",
+       "tone": "ok",
+       "lines": [
+        "chart vega"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "kit: 2 canonical tags",
+       "tone": "accent",
+       "lines": [
+        "kit: 2 canonical tags"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "media": {
+      "text": "✓ 三份清单新鲜",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     1
+    ],
+    "code": {
+     "target": "src/atlas_explainer/pack.py#media_refs",
+     "units": [
+      {
+       "target": "src/atlas_explainer/pack.py#media_refs",
+       "call": "names = media_refs(Path('examples/media-showcase/index.html').read_text('utf-8'))",
+       "gist": "从页面重新抽出三个烘焙媒体名",
+       "in": [
+        {
+         "var": "html",
+         "rows": [
+          {
+           "k": "card",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "refs",
+           "v": "'stages, survivors, labels'"
+          },
+          {
+           "k": "kit",
+           "v": "'atlas-kit:1.css, atlas-kit:1.js'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "out": [
+        {
+         "var": "names",
+         "rows": [
+          {
+           "k": "names",
+           "v": "['stages', 'survivors', 'labels']",
+           "mark": true
+          },
+          {
+           "k": "kit",
+           "v": "'atlas-kit:1.css, atlas-kit:1.js'"
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "steps": [
+        {
+         "text": "复用同一个 HTML 扫描器",
+         "target": "src/atlas_explainer/pack.py#media_refs",
+         "lines": [
+          940,
+          940
+         ],
+         "reads": [
+          "card"
+         ],
+         "writes": [
+          "names"
+         ]
+        },
+        {
+         "text": "把媒体名从扫描记录里取出",
+         "target": "src/atlas_explainer/pack.py#media_refs",
+         "lines": [
+          942,
+          942
+         ],
+         "reads": [
+          "refs"
+         ],
+         "writes": [
+          "names"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/atlas_explainer/pack.py#load_media",
+       "call": "manifests, errors = load_media(Path('examples/media-showcase'))",
+       "gist": "读取并校验三份已烘焙清单，产出可内联媒体表",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "name",
+           "v": "'media-showcase'"
+          },
+          {
+           "k": "names",
+           "v": "['stages', 'survivors', 'labels']"
+          }
+         ],
+         "type": "Path"
+        },
+        {
+         "var": "page",
+         "rows": [
+          {
+           "k": "refs",
+           "v": "'stages, survivors, labels'"
+          },
+          {
+           "k": "sources",
+           "v": "'media/scenes/stages.yaml, media/bake.yaml'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "out": [
+        {
+         "var": "manifests",
+         "rows": [
+          {
+           "k": "media",
+           "v": "three baked manifests",
+           "sub": [
+            [
+             "stages",
+             "scene 5 steps"
+            ],
+            [
+             "survivors",
+             "chart static"
+            ],
+            [
+             "labels",
+             "chart vega"
+            ]
+           ],
+           "mark": true
+          },
+          {
+           "k": "errors",
+           "v": "[]"
+          },
+          {
+           "k": "names",
+           "v": "['stages', 'survivors', 'labels']"
+          }
+         ],
+         "type": "dict"
+        }
+       ],
+       "steps": [
+        {
+         "text": "按页面引用确定必须存在的清单",
+         "target": "src/atlas_explainer/pack.py#load_media",
+         "lines": [
+          410,
+          410
+         ],
+         "reads": [
+          "refs",
+          "names"
+         ],
+         "writes": [
+          "names"
+         ]
+        },
+        {
+         "text": "逐份检查清单结构和来源哈希",
+         "target": "src/atlas_explainer/pack.py#load_media",
+         "lines": [
+          436,
+          436
+         ],
+         "reads": [
+          "sources"
+         ],
+         "writes": [
+          "errors"
+         ]
+        },
+        {
+         "text": "合格清单按名字放进媒体表",
+         "target": "src/atlas_explainer/pack.py#load_media",
+         "lines": [
+          452,
+          452
+         ],
+         "reads": [
+          "names"
+         ],
+         "writes": [
+          "media"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "pack_html 先把策略写在作者所有字节之前",
+    "detail": "到 `pack_html` 才算真正装箱。它先把 `v1.css`、`v1.js` 文本读出来，再看到 `labels` 带着 Vega，就把 vendored 运行时和 BSD 通知也备好。最要紧的是 `prefix`：doctype、charset 和 CSP 排在作者 HTML 前面。作者就算在注释里藏一个假的 `head`，也搬不动这条策略。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "media",
+     "packed"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "media": [
+      {
+       "k": null,
+       "v": "stages.json: scene",
+       "tone": "default",
+       "lines": [
+        "stages.json: scene"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "survivors.json: chart",
+       "tone": "default",
+       "lines": [
+        "survivors.json: chart"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "labels.json: chart interactive",
+       "tone": "default",
+       "lines": [
+        "labels.json: chart interactive"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "stages.json",
+       "v": "scene 5 steps",
+       "tone": "ok",
+       "lines": [
+        "scene 5 steps"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "survivors.json",
+       "v": "chart static",
+       "tone": "ok",
+       "lines": [
+        "chart static"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "labels.json",
+       "v": "chart vega",
+       "tone": "ok",
+       "lines": [
+        "chart vega"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "kit: 2 canonical tags",
+       "tone": "accent",
+       "lines": [
+        "kit: 2 canonical tags"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "BSD notices inlined",
+       "tone": "accent",
+       "lines": [
+        "BSD notices inlined"
+       ],
+       "stacked": false
+      }
+     ],
+     "packed": [
+      {
+       "k": "prefix",
+       "v": "doctype + charset + CSP",
+       "tone": "ok",
+       "lines": [
+        "doctype + charset + CSP"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "runtime",
+       "v": "vega + interpreter",
+       "tone": "ok",
+       "lines": [
+        "vega + interpreter"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "registry",
+       "v": "3 media JSON",
+       "tone": "ok",
+       "lines": [
+        "3 media JSON"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "script hashes",
+       "v": "2",
+       "tone": "ok",
+       "lines": [
+        "2"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "packed": {
+      "text": "⚡ 策略先落笔",
+      "tone": "accent"
+     }
+    },
+    "active_edges": [
+     2
+    ],
+    "code": {
+     "target": "src/atlas_explainer/pack.py#CSP",
+     "units": [
+      {
+       "target": "src/atlas_explainer/pack.py#CSP",
+       "gist": "默认拒绝一切资源，只给打包器写入的脚本留哈希白名单"
+      },
+      {
+       "target": "src/atlas_explainer/pack.py#pack_html",
+       "call": "page = pack_html(html, {'language': 'en'}, media, True)",
+       "gist": "把套件、运行时、媒体表和 CSP 合成一张零外链单页",
+       "in": [
+        {
+         "var": "media",
+         "rows": [
+          {
+           "k": "stages",
+           "v": "scene manifest",
+           "sub": [
+            [
+             "kind",
+             "'scene'"
+            ],
+            [
+             "steps",
+             "5"
+            ],
+            [
+             "nodes",
+             "4"
+            ]
+           ]
+          },
+          {
+           "k": "survivors",
+           "v": "chart manifest",
+           "sub": [
+            [
+             "kind",
+             "'chart'"
+            ],
+            [
+             "interactive",
+             "False"
+            ]
+           ]
+          },
+          {
+           "k": "labels",
+           "v": "chart manifest",
+           "sub": [
+            [
+             "kind",
+             "'chart'"
+            ],
+            [
+             "interactive",
+             "True"
+            ]
+           ]
+          }
+         ],
+         "type": "dict"
+        },
+        {
+         "var": "html",
+         "rows": [
+          {
+           "k": "css",
+           "v": "'atlas-kit:1.css'"
+          },
+          {
+           "k": "js",
+           "v": "'atlas-kit:1.js'"
+          },
+          {
+           "k": "page",
+           "v": "'unpacked'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "out": [
+        {
+         "var": "page",
+         "rows": [
+          {
+           "k": "prefix",
+           "v": "'<!doctype html>\\n'",
+           "mark": true
+          },
+          {
+           "k": "runtime",
+           "v": "'vega.min.js + vega-interpreter.min.js'"
+          },
+          {
+           "k": "registry",
+           "v": "application/json script",
+           "sub": [
+            [
+             "stages",
+             "5"
+            ],
+            [
+             "survivors",
+             "29622"
+            ],
+            [
+             "labels",
+             "72165"
+            ]
+           ]
+          },
+          {
+           "k": "js",
+           "v": "'v1.js inlined'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "steps": [
+        {
+         "text": "读取套件文本准备替换占位符",
+         "target": "src/atlas_explainer/pack.py#pack_html",
+         "lines": [
+          901,
+          901
+         ],
+         "reads": [
+          "css",
+          "js"
+         ],
+         "writes": [
+          "js"
+         ]
+        },
+        {
+         "text": "交互图表需要运行时就整段注入",
+         "target": "src/atlas_explainer/pack.py#pack_html",
+         "lines": [
+          914,
+          919
+         ],
+         "reads": [
+          "labels"
+         ],
+         "writes": [
+          "runtime"
+         ]
+        },
+        {
+         "text": "媒体表序列化并转义尖括号",
+         "target": "src/atlas_explainer/pack.py#pack_html",
+         "lines": [
+          921,
+          921
+         ],
+         "reads": [
+          "stages",
+          "survivors",
+          "labels"
+         ],
+         "writes": [
+          "registry"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "脚本哈希只认打包器亲手写的那两段",
+    "detail": "接下来是第二把锁。`_script_hash` 对每段内联脚本文本逐字算 SHA-256，`_csp` 再把这些哈希拼进 `script-src`。因为 `labels` 要交互，白名单里正好有 Vega 运行时和 `v1.js` 两段。作者偷偷加的脚本即便留在 HTML 里，也没有对应哈希，浏览器不会让它跑。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "packed",
+     "gate"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "gate": [
+      {
+       "k": "phase",
+       "v": "CSP 哈希",
+       "tone": "ok",
+       "lines": [
+        "CSP 哈希"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "urls",
+       "v": "无外链",
+       "tone": "ok",
+       "lines": [
+        "无外链"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "problems",
+       "v": "0",
+       "tone": "ok",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "budget",
+       "v": "runtime 计入媒体预算",
+       "tone": "ok",
+       "lines": [
+        "runtime 计入媒体预算"
+       ],
+       "stacked": false
+      }
+     ],
+     "packed": [
+      {
+       "k": "prefix",
+       "v": "CSP 已写",
+       "tone": "ok",
+       "lines": [
+        "CSP 已写"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "runtime",
+       "v": "hash 1/2",
+       "tone": "ok",
+       "lines": [
+        "hash 1/2"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "registry",
+       "v": "application/json",
+       "tone": "ok",
+       "lines": [
+        "application/json"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "script hashes",
+       "v": "2",
+       "tone": "ok",
+       "lines": [
+        "2"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "packed": {
+      "text": "✓ 无 unsafe-eval",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     2
+    ],
+    "code": {
+     "target": "src/atlas_explainer/pack.py#_script_hash",
+     "units": [
+      {
+       "target": "src/atlas_explainer/pack.py#_script_hash",
+       "call": "hash = _script_hash(js)",
+       "gist": "把一段打包器写入的脚本压成 CSP 可用的哈希",
+       "in": [
+        {
+         "var": "src",
+         "rows": [
+          {
+           "k": "js",
+           "v": "'v1.js body'"
+          },
+          {
+           "k": "runtime",
+           "v": "'vega.min.js + vega-interpreter.min.js'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "out": [
+        {
+         "var": "hash",
+         "rows": [
+          {
+           "k": "hash",
+           "v": "'sha256-BASE64_OF_KIT'",
+           "mark": true
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "steps": [
+        {
+         "text": "对原文做 SHA-256 再转 base64",
+         "target": "src/atlas_explainer/pack.py#_script_hash",
+         "lines": [
+          865,
+          865
+         ],
+         "reads": [
+          "js",
+          "runtime"
+         ],
+         "writes": [
+          "hash"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "src/atlas_explainer/pack.py#_csp",
+       "call": "policy = _csp([runtime, js])",
+       "gist": "把两段脚本哈希填进默认全拒绝的策略模板",
+       "in": [
+        {
+         "var": "scripts",
+         "rows": [
+          {
+           "k": "scripts",
+           "v": "['vega runtime', 'v1.js']"
+          },
+          {
+           "k": "policy",
+           "v": "'default-src none template'"
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "out": [
+        {
+         "var": "policy",
+         "rows": [
+          {
+           "k": "policy",
+           "v": "'default-src none with 2 sha256 hashes'",
+           "mark": true
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "steps": [
+        {
+         "text": "逐段算哈希并用空格拼起来",
+         "target": "src/atlas_explainer/pack.py#_csp",
+         "lines": [
+          869,
+          869
+         ],
+         "reads": [
+          "scripts",
+          "policy"
+         ],
+         "writes": [
+          "policy"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "测试故意塞假脚本，确认白名单不会顺手放行",
+    "detail": "光看顺风路不够。`tests/test_csp.py` 拿打包页把真实内联脚本逐个抓出来，断言 `script-src` 的哈希集合刚好等于它们，绝没有 `unsafe-inline` 或 `unsafe-eval`。`test_lint_hardening.py` 还会往页面后面补一条外链脚本，看 `lint_card` 是否老实报出 custom scripts。两道反例把双闸门夹得很紧。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "gate",
+     "packed"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "gate": [
+      {
+       "k": "phase",
+       "v": "反例回归",
+       "tone": "ok",
+       "lines": [
+        "反例回归"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "urls",
+       "v": "external script blocked",
+       "tone": "ok",
+       "lines": [
+        "external script blocked"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "problems",
+       "v": "custom scripts",
+       "tone": "ok",
+       "lines": [
+        "custom scripts"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "budget",
+       "v": "1803 / 120000",
+       "tone": "ok",
+       "lines": [
+        "1803 / 120000"
+       ],
+       "stacked": false
+      }
+     ],
+     "packed": [
+      {
+       "k": "prefix",
+       "v": "CSP 已写",
+       "tone": "ok",
+       "lines": [
+        "CSP 已写"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "runtime",
+       "v": "hash 1/2",
+       "tone": "ok",
+       "lines": [
+        "hash 1/2"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "registry",
+       "v": "application/json",
+       "tone": "ok",
+       "lines": [
+        "application/json"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "script hashes",
+       "v": "exactly 2",
+       "tone": "ok",
+       "lines": [
+        "exactly 2"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "gate": {
+      "text": "× 假脚本被拒",
+      "tone": "del"
+     }
+    },
+    "active_edges": [
+     0,
+     2
+    ],
+    "code": {
+     "target": "tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes",
+     "units": [
+      {
+       "target": "tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes",
+       "call": "test_csp_allows_exactly_the_inline_script_pack_writes()",
+       "gist": "用测试证明授权哈希与打包器写入脚本逐字一致",
+       "in": [
+        {
+         "var": "out",
+         "rows": [
+          {
+           "k": "card",
+           "v": "'CARD'"
+          },
+          {
+           "k": "media",
+           "v": "{}"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "out": [
+        {
+         "var": "assertion",
+         "rows": [
+          {
+           "k": "assertion",
+           "v": "True",
+           "mark": true
+          },
+          {
+           "k": "scripts",
+           "v": "1"
+          }
+         ],
+         "type": "bool"
+        }
+       ],
+       "steps": [
+        {
+         "text": "先生成一段不含媒体的打包页",
+         "target": "tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes",
+         "lines": [
+          99,
+          99
+         ],
+         "reads": [
+          "card",
+          "media"
+         ],
+         "writes": [
+          "assertion"
+         ]
+        },
+        {
+         "text": "从浏览器视角抓真实内联脚本",
+         "target": "tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes",
+         "lines": [
+          100,
+          100
+         ],
+         "reads": [
+          "card"
+         ],
+         "writes": [
+          "scripts"
+         ]
+        },
+        {
+         "text": "核对哈希且拒绝动态执行放宽",
+         "target": "tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes",
+         "lines": [
+          104,
+          104
+         ],
+         "reads": [
+          "card"
+         ],
+         "writes": [
+          "assertion"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "tests/test_lint_hardening.py#test_external_script_never_survives_a_clean_lint",
+       "call": "test_external_script_never_survives_a_clean_lint(card)",
+       "gist": "往干净卡塞外链脚本，确认 lint 一定会报错",
+       "in": [
+        {
+         "var": "card",
+         "rows": [
+          {
+           "k": "card",
+           "v": "'fixture card'"
+          },
+          {
+           "k": "script",
+           "v": "'https://x.test/a.js'"
+          }
+         ],
+         "type": "Path"
+        }
+       ],
+       "out": [
+        {
+         "var": "problems",
+         "rows": [
+          {
+           "k": "problems",
+           "v": "['cards run no custom scripts']",
+           "mark": true
+          }
+         ],
+         "type": "list"
+        }
+       ],
+       "steps": [
+        {
+         "text": "在占位符后追加外链脚本",
+         "target": "tests/test_lint_hardening.py#test_external_script_never_survives_a_clean_lint",
+         "lines": [
+          138,
+          138
+         ],
+         "reads": [
+          "card",
+          "script"
+         ],
+         "writes": [
+          "problems"
+         ]
+        },
+        {
+         "text": "要求 lint 报出定制脚本问题",
+         "target": "tests/test_lint_hardening.py#test_external_script_never_survives_a_clean_lint",
+         "lines": [
+          139,
+          139
+         ],
+         "reads": [
+          "card"
+         ],
+         "writes": [
+          "problems"
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "title": "单页进无同源沙箱，宿主只能隔着消息说话",
+    "detail": "最后到读者面前，`check_media_browser.cjs` 把打包页写进只给 `allow-scripts` 的 iframe，真实浏览器里逐帧点场景和交互图表。宿主用 postMessage 发主题、语言和缩放，卡片回 ready 与 height。没有 `allow-same-origin`，页面碰不到宿主 DOM。`srcdoc` 还提醒宿主 CSP 别写得比卡片更严。",
+    "show": [],
+    "hide": [],
+    "focus": [
+     "packed",
+     "host",
+     "contract"
+    ],
+    "move": {},
+    "size": {},
+    "text": {},
+    "sub": {},
+    "value": {},
+    "tone": {},
+    "rows": {
+     "gate": [
+      {
+       "k": "phase",
+       "v": "浏览器回归",
+       "tone": "ok",
+       "lines": [
+        "浏览器回归"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "urls",
+       "v": "无外链",
+       "tone": "ok",
+       "lines": [
+        "无外链"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "problems",
+       "v": "0",
+       "tone": "ok",
+       "lines": [
+        "0"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "budget",
+       "v": "1803 / 120000",
+       "tone": "ok",
+       "lines": [
+        "1803 / 120000"
+       ],
+       "stacked": false
+      }
+     ],
+     "media": [
+      {
+       "k": null,
+       "v": "stages.json: scene",
+       "tone": "default",
+       "lines": [
+        "stages.json: scene"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "survivors.json: chart",
+       "tone": "default",
+       "lines": [
+        "survivors.json: chart"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "labels.json: chart interactive",
+       "tone": "default",
+       "lines": [
+        "labels.json: chart interactive"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "stages.json",
+       "v": "scene 5 steps",
+       "tone": "ok",
+       "lines": [
+        "scene 5 steps"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "survivors.json",
+       "v": "chart static",
+       "tone": "ok",
+       "lines": [
+        "chart static"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "labels.json",
+       "v": "chart vega",
+       "tone": "ok",
+       "lines": [
+        "chart vega"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "kit: 2 canonical tags",
+       "tone": "accent",
+       "lines": [
+        "kit: 2 canonical tags"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "BSD notices inlined",
+       "tone": "accent",
+       "lines": [
+        "BSD notices inlined"
+       ],
+       "stacked": false
+      },
+      {
+       "k": null,
+       "v": "atlas:ready / atlas:height",
+       "tone": "accent",
+       "lines": [
+        "atlas:ready / atlas:height"
+       ],
+       "stacked": false
+      }
+     ],
+     "packed": [
+      {
+       "k": "prefix",
+       "v": "CSP 已写",
+       "tone": "ok",
+       "lines": [
+        "CSP 已写"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "runtime",
+       "v": "vega + interpreter",
+       "tone": "ok",
+       "lines": [
+        "vega + interpreter"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "registry",
+       "v": "3 media JSON",
+       "tone": "ok",
+       "lines": [
+        "3 media JSON"
+       ],
+       "stacked": false
+      },
+      {
+       "k": "script hashes",
+       "v": "2",
+       "tone": "ok",
+       "lines": [
+        "2"
+       ],
+       "stacked": false
+      }
+     ]
+    },
+    "badge": {
+     "host": {
+      "text": "✓ 无同源",
+      "tone": "ok"
+     }
+    },
+    "active_edges": [
+     3,
+     4
+    ],
+    "code": {
+     "target": "scripts/check_media_browser.cjs#main",
+     "units": [
+      {
+       "target": "scripts/check_media_browser.cjs#main",
+       "call": "main()",
+       "gist": "在真实浏览器里把打包页放进无同源沙箱逐帧回归",
+       "in": [
+        {
+         "var": "html",
+         "rows": [
+          {
+           "k": "card",
+           "v": "'media-showcase/index.html'"
+          },
+          {
+           "k": "sandbox",
+           "v": "'allow-scripts'"
+          },
+          {
+           "k": "reduced_motion",
+           "v": "'reduce'"
+          }
+         ],
+         "type": "str"
+        }
+       ],
+       "out": [
+        {
+         "var": "frame",
+         "rows": [
+          {
+           "k": "frame",
+           "v": "'loaded srcdoc frame'",
+           "mark": true
+          },
+          {
+           "k": "assertion",
+           "v": "'scene scrub and chart svg ready'"
+          }
+         ],
+         "type": "object"
+        }
+       ],
+       "steps": [
+        {
+         "text": "先摆一个没有同源权限的 iframe",
+         "target": "scripts/check_media_browser.cjs#main",
+         "lines": [
+          19,
+          19
+         ],
+         "reads": [
+          "sandbox"
+         ],
+         "writes": [
+          "frame"
+         ]
+        },
+        {
+         "text": "把打包页文本写进 srcdoc",
+         "target": "scripts/check_media_browser.cjs#main",
+         "lines": [
+          20,
+          20
+         ],
+         "reads": [
+          "card"
+         ],
+         "writes": [
+          "frame"
+         ]
+        },
+        {
+         "text": "等待场景或图表真正画出来",
+         "target": "scripts/check_media_browser.cjs#main",
+         "lines": [
+          22,
+          22
+         ],
+         "reads": [
+          "reduced_motion"
+         ],
+         "writes": [
+          "assertion"
+         ]
+        }
+       ]
+      },
+      {
+       "target": "README.md#atlas-explainer/Host protocol",
+       "gist": "规定宿主与卡片的 postMessage 消息、iframe 沙箱和 srcdoc 约束"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "baked_at": "2026-12-02T06:55:06+00:00",
+ "sources": {
+  "media/scenes/decision.yaml": "8537cc3734e0860e"
+ }
+}

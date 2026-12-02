@@ -1,0 +1,52 @@
+# File → region rules (gitignore-style globs). Later rules win.
+rules:
+- match: /.github/
+  region: project-foundation
+- match: /README.md
+  region: project-foundation
+- match: /pyproject.toml
+  region: project-foundation
+- match: /benchmarks/
+  region: quality-benchmarks
+- match: /examples/
+  region: author-examples
+  also:
+  - media-baking
+  - safety-contract
+  - browser-kit
+- match: /scripts/
+  region: verification-tools
+  also:
+  - agent-skill
+  - browser-kit
+- match: /skill/
+  region: agent-skill
+  also:
+  - verification-tools
+- match: /src/atlas_explainer/__init__.py
+  region: project-foundation
+- match: /src/atlas_explainer/__main__.py
+  region: authoring-workflow
+- match: /src/atlas_explainer/cli.py
+  region: authoring-workflow
+  also:
+  - media-baking
+  - safety-contract
+- match: /src/atlas_explainer/card.schema.json
+  region: safety-contract
+- match: /src/atlas_explainer/media.py
+  region: media-baking
+  also:
+  - author-examples
+- match: /src/atlas_explainer/pack.py
+  region: safety-contract
+- match: /src/atlas_explainer/kit/
+  region: browser-kit
+  also:
+  - verification-tools
+- match: /tests/
+  region: verification-tools
+  also:
+  - media-baking
+  - safety-contract
+  - browser-kit

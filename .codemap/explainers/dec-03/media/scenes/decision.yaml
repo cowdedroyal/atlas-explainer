@@ -1,0 +1,863 @@
+layout: layers
+columns: 3
+nodes:
+- id: authored
+  row: 0
+  kind: record
+  text: 作者输入
+  rows:
+  - 'card: media-showcase'
+  - 'html: 1803 bytes'
+  - 'media refs: 3'
+  - 'kit tags: 2'
+- id: gate
+  row: 0
+  kind: record
+  text: lint 闸门
+  rows:
+  - 'phase: 待扫描'
+  - 'urls: 待检查'
+  - 'problems: 待汇总'
+  - 'budget: 120000'
+- id: media
+  row: 0
+  kind: list
+  text: 烘焙清单
+  rows:
+  - 'stages.json: scene'
+  - 'survivors.json: chart'
+  - 'labels.json: chart interactive'
+- id: packed
+  row: 1
+  kind: record
+  text: pack_html 单页
+  rows:
+  - 'prefix: 未写'
+  - 'runtime: 未注入'
+  - 'registry: 未序列化'
+  - 'script hashes: 0'
+- id: host
+  row: 1
+  kind: box
+  text: 无同源沙箱
+  sub: sandbox=allow-scripts
+- id: contract
+  row: 1
+  kind: chip
+  text: postMessage
+  sub: theme / lang / scale
+edges:
+- from: authored
+  to: gate
+  label: 先扫标签
+- from: gate
+  to: media
+  label: 核对名称
+- from: media
+  to: packed
+  label: 内联注册表
+- from: packed
+  to: host
+  label: srcdoc 嵌入
+- from: host
+  to: contract
+  label: 消息同步
+steps:
+- title: 作者页面先别急着上桌，lint_card 收走所有字节
+  detail: 拿 `media-showcase` 来说，作者只给了 `card.yaml` 和 1803 字节的 `index.html`。页面里三个 `atlas-media:` 引用、两个套件占位符都还算老实，可
+    `lint_card` 不会先信它。清单先过 schema，HTML 再交给 `_Scan` 逐标签看，作者正文超过 120000 字节就直接早退，连慢吞吞的二次扫描都省了。
+  focus:
+  - authored
+  - gate
+  active_edges:
+  - - authored
+    - gate
+  patch:
+    authored:
+      card: media-showcase
+      html: 1803 bytes
+      media refs: '3'
+      kit tags: '2'
+    gate:
+      phase: schema + HTML
+      urls: 待检查
+      problems: 待汇总
+      budget: '120000'
+  badge:
+    gate: ↻ 视为不可信
+  code:
+    target: src/atlas_explainer/pack.py#lint_card
+    units:
+    - target: src/atlas_explainer/pack.py#lint_card
+      gist: 把清单、页面、URL 与预算收成一份问题列表
+      call: problems = lint_card(Path('examples/media-showcase'))
+      in:
+      - var: card
+        rows:
+        - k: name
+          v: '''media-showcase'''
+        - k: html_bytes
+          v: '1803'
+        - k: media_refs
+          v: '''stages, survivors, labels'''
+        type: Path
+      - var: manifest
+        rows:
+        - k: id
+          v: '''media-showcase'''
+        - k: kit
+          v: '1'
+        - k: language
+          v: '''en'''
+        type: dict
+      out:
+      - var: problems
+        rows:
+        - k: budget
+          v: '120000'
+        - k: scan
+          v: '''_Scan done'''
+        - k: problems
+          v: '[]'
+          mark: true
+        type: list
+        more:
+        - k: card
+          v: '''media-showcase'''
+        - k: kit
+          v: '1'
+      steps:
+      - text: 先量作者页面，超预算就早退
+        target: src/atlas_explainer/pack.py#lint_card
+        lines:
+        - 838
+        - 838
+        reads:
+        - html_bytes
+        writes:
+        - budget
+      - text: 新建扫描器并喂入整页
+        target: src/atlas_explainer/pack.py#lint_card
+        lines:
+        - 842
+        - 842
+        reads:
+        - name
+        writes:
+        - scan
+      - text: 把扫描和媒体问题汇总返回
+        target: src/atlas_explainer/pack.py#lint_card
+        lines:
+        - 855
+        - 855
+        reads:
+        - media_refs
+        - id
+        writes:
+        - problems
+- title: _Scan._start 把重复属性、事件和假套件脚本都记下来
+  detail: '`_Scan._start` 像门口的安检员，一个开始标签一个开始标签地摸过去。重复属性会让浏览器只认第一个，必须报；`on` 开头的事件处理器、被塞进 SVG 的脚本、伪装成 `http-equiv`
+    的策略都不许混过。`media-showcase` 的干净标签在这里留下 `has_css` 和 `has_js`，三个媒体名也顺手进了 `media` 清单。'
+  focus:
+  - authored
+  - gate
+  - media
+  active_edges:
+  - - authored
+    - gate
+  - - gate
+    - media
+  patch:
+    gate:
+      phase: 逐标签扫描
+      urls: 3 refs + 1 link
+      problems: '0'
+      budget: 1803 / 120000
+    media:
+      stages.json: scene
+      survivors.json: chart
+      labels.json: chart interactive
+  append:
+    media: 'kit: 2 canonical tags'
+  badge:
+    gate: ✓ 干净页放行
+  code:
+    target: src/atlas_explainer/pack.py#_Scan._start
+    units:
+    - target: src/atlas_explainer/pack.py#_Scan._start
+      gist: 把作者标签拆成属性、错误和待查媒体名
+      call: scan._start('ex-scene', [('src', 'atlas-media:stages'), ('source', 'illustrative'), ('caption', 'A row')],
+        False)
+      in:
+      - var: self
+        rows:
+        - k: errors
+          v: '[]'
+        - k: media
+          v: '[]'
+        - k: has_css
+          v: 'False'
+        - k: has_js
+          v: 'False'
+        type: _Scan
+        type_target: src/atlas_explainer/pack.py#_Scan
+        more:
+        - k: in_style
+          v: 'False'
+          schema: true
+        - k: foreign
+          v: '0'
+          schema: true
+        - k: script_body
+          v: str | None
+          schema: true
+        - k: _support_cdata
+          v: 'False'
+          schema: true
+      - var: attrs
+        rows:
+        - k: tag
+          v: '''ex-scene'''
+        - k: src
+          v: '''atlas-media:stages'''
+        - k: source
+          v: '''illustrative'''
+        type: list
+      out:
+      - var: self
+        rows:
+        - k: errors
+          v: '[]'
+        - k: media
+          v: '[(''ex-scene'', 9, ''stages'')]'
+          mark: true
+        - k: has_css
+          v: 'True'
+        - k: has_js
+          v: 'True'
+        type: _Scan
+        type_target: src/atlas_explainer/pack.py#_Scan
+        more:
+        - k: in_style
+          v: 'False'
+          schema: true
+        - k: foreign
+          v: '0'
+          schema: true
+        - k: script_body
+          v: str | None
+          schema: true
+        - k: _support_cdata
+          v: 'False'
+          schema: true
+      steps:
+      - text: 禁用标签和事件处理器先打回
+        target: src/atlas_explainer/pack.py#_Scan._start
+        lines:
+        - 158
+        - 159
+        reads:
+        - tag
+        writes:
+        - errors
+      - text: 媒体标签必须带 atlas-media 名字
+        target: src/atlas_explainer/pack.py#_Scan._start
+        lines:
+        - 189
+        - 196
+        reads:
+        - src
+        writes:
+        - errors
+      - text: 合法名字记进待查清单
+        target: src/atlas_explainer/pack.py#_Scan._start
+        lines:
+        - 196
+        - 196
+        reads:
+        - tag
+        - src
+        writes:
+        - media
+    - target: src/atlas_explainer/pack.py#_url_allowed
+      gist: 只给页内链接、烘焙媒体名和内联图片开绿灯
+      call: allowed = _url_allowed('src', 'atlas-media:stages', 'ex-scene')
+      in:
+      - var: value
+        rows:
+        - k: attr
+          v: '''src'''
+        - k: tag
+          v: '''ex-scene'''
+        - k: value
+          v: '''atlas-media:stages'''
+        type: str
+      - var: scheme
+        rows:
+        - k: media_scheme
+          v: '''atlas-media:'''
+        - k: external
+          v: '''https://x.test/a.js'''
+        type: str
+      out:
+      - var: allowed
+        rows:
+        - k: allowed
+          v: 'True'
+          mark: true
+        - k: external
+          v: 'False'
+        type: bool
+      steps:
+      - text: 媒体名只允许出现在指定标签的 src
+        target: src/atlas_explainer/pack.py#_url_allowed
+        lines:
+        - 101
+        - 102
+        reads:
+        - value
+        - media_scheme
+        writes:
+        - allowed
+      - text: 代码地图链接走 atlas 协议
+        target: src/atlas_explainer/pack.py#_url_allowed
+        lines:
+        - 103
+        - 104
+        reads:
+        - attr
+        writes:
+        - allowed
+      - text: 其余只认内联位图
+        target: src/atlas_explainer/pack.py#_url_allowed
+        lines:
+        - 105
+        - 105
+        reads:
+        - attr
+        - external
+        writes:
+        - allowed
+- title: 三个 atlas-media 名字再回到磁盘上逐个对账
+  detail: 扫描器只认得名字，真清单还得回 `media/` 目录里找。`load_media` 用 `media_refs` 重新读一遍页面，把 `stages`、`survivors`、`labels` 排好队，再逐个读
+    JSON。清单里的 `kind`、`sources`、明暗 SVG 和可交互 Vega 都得合规格，缺一个烘焙产物或者作者改了源却没重跑，就别想进下一站。
+  focus:
+  - gate
+  - media
+  active_edges:
+  - - gate
+    - media
+  patch:
+    gate:
+      phase: 媒体对账
+      urls: 3 refs 已放行
+      problems: '0'
+      budget: 1803 / 120000
+    media:
+      stages.json: scene 5 steps
+      survivors.json: chart static
+      labels.json: chart vega
+  badge:
+    media: ✓ 三份清单新鲜
+  code:
+    target: src/atlas_explainer/pack.py#media_refs
+    units:
+    - target: src/atlas_explainer/pack.py#media_refs
+      gist: 从页面重新抽出三个烘焙媒体名
+      call: names = media_refs(Path('examples/media-showcase/index.html').read_text('utf-8'))
+      in:
+      - var: html
+        rows:
+        - k: card
+          v: '''media-showcase'''
+        - k: refs
+          v: '''stages, survivors, labels'''
+        - k: kit
+          v: '''atlas-kit:1.css, atlas-kit:1.js'''
+        type: str
+      out:
+      - var: names
+        rows:
+        - k: names
+          v: '[''stages'', ''survivors'', ''labels'']'
+          mark: true
+        - k: kit
+          v: '''atlas-kit:1.css, atlas-kit:1.js'''
+        type: list
+      steps:
+      - text: 复用同一个 HTML 扫描器
+        target: src/atlas_explainer/pack.py#media_refs
+        lines:
+        - 940
+        - 940
+        reads:
+        - card
+        writes:
+        - names
+      - text: 把媒体名从扫描记录里取出
+        target: src/atlas_explainer/pack.py#media_refs
+        lines:
+        - 942
+        - 942
+        reads:
+        - refs
+        writes:
+        - names
+    - target: src/atlas_explainer/pack.py#load_media
+      gist: 读取并校验三份已烘焙清单，产出可内联媒体表
+      call: manifests, errors = load_media(Path('examples/media-showcase'))
+      in:
+      - var: card
+        rows:
+        - k: name
+          v: '''media-showcase'''
+        - k: names
+          v: '[''stages'', ''survivors'', ''labels'']'
+        type: Path
+      - var: page
+        rows:
+        - k: refs
+          v: '''stages, survivors, labels'''
+        - k: sources
+          v: '''media/scenes/stages.yaml, media/bake.yaml'''
+        type: str
+      out:
+      - var: manifests
+        rows:
+        - k: media
+          v: three baked manifests
+          sub:
+          - - stages
+            - scene 5 steps
+          - - survivors
+            - chart static
+          - - labels
+            - chart vega
+          mark: true
+        - k: errors
+          v: '[]'
+        - k: names
+          v: '[''stages'', ''survivors'', ''labels'']'
+        type: dict
+      steps:
+      - text: 按页面引用确定必须存在的清单
+        target: src/atlas_explainer/pack.py#load_media
+        lines:
+        - 410
+        - 410
+        reads:
+        - refs
+        - names
+        writes:
+        - names
+      - text: 逐份检查清单结构和来源哈希
+        target: src/atlas_explainer/pack.py#load_media
+        lines:
+        - 436
+        - 436
+        reads:
+        - sources
+        writes:
+        - errors
+      - text: 合格清单按名字放进媒体表
+        target: src/atlas_explainer/pack.py#load_media
+        lines:
+        - 452
+        - 452
+        reads:
+        - names
+        writes:
+        - media
+- title: pack_html 先把策略写在作者所有字节之前
+  detail: 到 `pack_html` 才算真正装箱。它先把 `v1.css`、`v1.js` 文本读出来，再看到 `labels` 带着 Vega，就把 vendored 运行时和 BSD 通知也备好。最要紧的是
+    `prefix`：doctype、charset 和 CSP 排在作者 HTML 前面。作者就算在注释里藏一个假的 `head`，也搬不动这条策略。
+  focus:
+  - media
+  - packed
+  active_edges:
+  - - media
+    - packed
+  patch:
+    packed:
+      prefix: doctype + charset + CSP
+      runtime: vega + interpreter
+      registry: 3 media JSON
+      script hashes: '2'
+  append:
+    media: BSD notices inlined
+  badge:
+    packed: ⚡ 策略先落笔
+  code:
+    target: src/atlas_explainer/pack.py#CSP
+    units:
+    - target: src/atlas_explainer/pack.py#CSP
+      gist: 默认拒绝一切资源，只给打包器写入的脚本留哈希白名单
+    - target: src/atlas_explainer/pack.py#pack_html
+      gist: 把套件、运行时、媒体表和 CSP 合成一张零外链单页
+      call: 'page = pack_html(html, {''language'': ''en''}, media, True)'
+      in:
+      - var: media
+        rows:
+        - k: stages
+          v: scene manifest
+          sub:
+          - - kind
+            - '''scene'''
+          - - steps
+            - '5'
+          - - nodes
+            - '4'
+        - k: survivors
+          v: chart manifest
+          sub:
+          - - kind
+            - '''chart'''
+          - - interactive
+            - 'False'
+        - k: labels
+          v: chart manifest
+          sub:
+          - - kind
+            - '''chart'''
+          - - interactive
+            - 'True'
+        type: dict
+      - var: html
+        rows:
+        - k: css
+          v: '''atlas-kit:1.css'''
+        - k: js
+          v: '''atlas-kit:1.js'''
+        - k: page
+          v: '''unpacked'''
+        type: str
+      out:
+      - var: page
+        rows:
+        - k: prefix
+          v: '''<!doctype html>\n'''
+          mark: true
+        - k: runtime
+          v: '''vega.min.js + vega-interpreter.min.js'''
+        - k: registry
+          v: application/json script
+          sub:
+          - - stages
+            - '5'
+          - - survivors
+            - '29622'
+          - - labels
+            - '72165'
+        - k: js
+          v: '''v1.js inlined'''
+        type: str
+      steps:
+      - text: 读取套件文本准备替换占位符
+        target: src/atlas_explainer/pack.py#pack_html
+        lines:
+        - 901
+        - 901
+        reads:
+        - css
+        - js
+        writes:
+        - js
+      - text: 交互图表需要运行时就整段注入
+        target: src/atlas_explainer/pack.py#pack_html
+        lines:
+        - 914
+        - 919
+        reads:
+        - labels
+        writes:
+        - runtime
+      - text: 媒体表序列化并转义尖括号
+        target: src/atlas_explainer/pack.py#pack_html
+        lines:
+        - 921
+        - 921
+        reads:
+        - stages
+        - survivors
+        - labels
+        writes:
+        - registry
+- title: 脚本哈希只认打包器亲手写的那两段
+  detail: 接下来是第二把锁。`_script_hash` 对每段内联脚本文本逐字算 SHA-256，`_csp` 再把这些哈希拼进 `script-src`。因为 `labels` 要交互，白名单里正好有 Vega
+    运行时和 `v1.js` 两段。作者偷偷加的脚本即便留在 HTML 里，也没有对应哈希，浏览器不会让它跑。
+  focus:
+  - packed
+  - gate
+  active_edges:
+  - - media
+    - packed
+  patch:
+    gate:
+      phase: CSP 哈希
+      urls: 无外链
+      problems: '0'
+      budget: runtime 计入媒体预算
+    packed:
+      prefix: CSP 已写
+      runtime: hash 1/2
+      registry: application/json
+      script hashes: '2'
+  badge:
+    packed: ✓ 无 unsafe-eval
+  code:
+    target: src/atlas_explainer/pack.py#_script_hash
+    units:
+    - target: src/atlas_explainer/pack.py#_script_hash
+      gist: 把一段打包器写入的脚本压成 CSP 可用的哈希
+      call: hash = _script_hash(js)
+      in:
+      - var: src
+        rows:
+        - k: js
+          v: '''v1.js body'''
+        - k: runtime
+          v: '''vega.min.js + vega-interpreter.min.js'''
+        type: str
+      out:
+      - var: hash
+        rows:
+        - k: hash
+          v: '''sha256-BASE64_OF_KIT'''
+          mark: true
+        type: str
+      steps:
+      - text: 对原文做 SHA-256 再转 base64
+        target: src/atlas_explainer/pack.py#_script_hash
+        lines:
+        - 865
+        - 865
+        reads:
+        - js
+        - runtime
+        writes:
+        - hash
+    - target: src/atlas_explainer/pack.py#_csp
+      gist: 把两段脚本哈希填进默认全拒绝的策略模板
+      call: policy = _csp([runtime, js])
+      in:
+      - var: scripts
+        rows:
+        - k: scripts
+          v: '[''vega runtime'', ''v1.js'']'
+        - k: policy
+          v: '''default-src none template'''
+        type: list
+      out:
+      - var: policy
+        rows:
+        - k: policy
+          v: '''default-src none with 2 sha256 hashes'''
+          mark: true
+        type: str
+      steps:
+      - text: 逐段算哈希并用空格拼起来
+        target: src/atlas_explainer/pack.py#_csp
+        lines:
+        - 869
+        - 869
+        reads:
+        - scripts
+        - policy
+        writes:
+        - policy
+- title: 测试故意塞假脚本，确认白名单不会顺手放行
+  detail: 光看顺风路不够。`tests/test_csp.py` 拿打包页把真实内联脚本逐个抓出来，断言 `script-src` 的哈希集合刚好等于它们，绝没有 `unsafe-inline` 或 `unsafe-eval`。`test_lint_hardening.py`
+    还会往页面后面补一条外链脚本，看 `lint_card` 是否老实报出 custom scripts。两道反例把双闸门夹得很紧。
+  focus:
+  - gate
+  - packed
+  active_edges:
+  - - authored
+    - gate
+  - - media
+    - packed
+  patch:
+    gate:
+      phase: 反例回归
+      urls: external script blocked
+      problems: custom scripts
+      budget: 1803 / 120000
+    packed:
+      prefix: CSP 已写
+      runtime: hash 1/2
+      registry: application/json
+      script hashes: exactly 2
+  badge:
+    gate: × 假脚本被拒
+  code:
+    target: tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes
+    units:
+    - target: tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes
+      gist: 用测试证明授权哈希与打包器写入脚本逐字一致
+      call: test_csp_allows_exactly_the_inline_script_pack_writes()
+      in:
+      - var: out
+        rows:
+        - k: card
+          v: '''CARD'''
+        - k: media
+          v: '{}'
+        type: str
+      out:
+      - var: assertion
+        rows:
+        - k: assertion
+          v: 'True'
+          mark: true
+        - k: scripts
+          v: '1'
+        type: bool
+      steps:
+      - text: 先生成一段不含媒体的打包页
+        target: tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes
+        lines:
+        - 99
+        - 99
+        reads:
+        - card
+        - media
+        writes:
+        - assertion
+      - text: 从浏览器视角抓真实内联脚本
+        target: tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes
+        lines:
+        - 100
+        - 100
+        reads:
+        - card
+        writes:
+        - scripts
+      - text: 核对哈希且拒绝动态执行放宽
+        target: tests/test_csp.py#test_csp_allows_exactly_the_inline_script_pack_writes
+        lines:
+        - 104
+        - 104
+        reads:
+        - card
+        writes:
+        - assertion
+    - target: tests/test_lint_hardening.py#test_external_script_never_survives_a_clean_lint
+      gist: 往干净卡塞外链脚本，确认 lint 一定会报错
+      call: test_external_script_never_survives_a_clean_lint(card)
+      in:
+      - var: card
+        rows:
+        - k: card
+          v: '''fixture card'''
+        - k: script
+          v: '''https://x.test/a.js'''
+        type: Path
+      out:
+      - var: problems
+        rows:
+        - k: problems
+          v: '[''cards run no custom scripts'']'
+          mark: true
+        type: list
+      steps:
+      - text: 在占位符后追加外链脚本
+        target: tests/test_lint_hardening.py#test_external_script_never_survives_a_clean_lint
+        lines:
+        - 138
+        - 138
+        reads:
+        - card
+        - script
+        writes:
+        - problems
+      - text: 要求 lint 报出定制脚本问题
+        target: tests/test_lint_hardening.py#test_external_script_never_survives_a_clean_lint
+        lines:
+        - 139
+        - 139
+        reads:
+        - card
+        writes:
+        - problems
+- title: 单页进无同源沙箱，宿主只能隔着消息说话
+  detail: 最后到读者面前，`check_media_browser.cjs` 把打包页写进只给 `allow-scripts` 的 iframe，真实浏览器里逐帧点场景和交互图表。宿主用 postMessage 发主题、语言和缩放，卡片回
+    ready 与 height。没有 `allow-same-origin`，页面碰不到宿主 DOM。`srcdoc` 还提醒宿主 CSP 别写得比卡片更严。
+  focus:
+  - packed
+  - host
+  - contract
+  active_edges:
+  - - packed
+    - host
+  - - host
+    - contract
+  patch:
+    packed:
+      prefix: CSP 已写
+      runtime: vega + interpreter
+      registry: 3 media JSON
+      script hashes: '2'
+    gate:
+      phase: 浏览器回归
+      urls: 无外链
+      problems: '0'
+      budget: 1803 / 120000
+  append:
+    media: atlas:ready / atlas:height
+  badge:
+    host: ✓ 无同源
+  code:
+    target: scripts/check_media_browser.cjs#main
+    units:
+    - target: scripts/check_media_browser.cjs#main
+      gist: 在真实浏览器里把打包页放进无同源沙箱逐帧回归
+      call: main()
+      in:
+      - var: html
+        rows:
+        - k: card
+          v: '''media-showcase/index.html'''
+        - k: sandbox
+          v: '''allow-scripts'''
+        - k: reduced_motion
+          v: '''reduce'''
+        type: str
+      out:
+      - var: frame
+        rows:
+        - k: frame
+          v: '''loaded srcdoc frame'''
+          mark: true
+        - k: assertion
+          v: '''scene scrub and chart svg ready'''
+        type: object
+      steps:
+      - text: 先摆一个没有同源权限的 iframe
+        target: scripts/check_media_browser.cjs#main
+        lines:
+        - 19
+        - 19
+        reads:
+        - sandbox
+        writes:
+        - frame
+      - text: 把打包页文本写进 srcdoc
+        target: scripts/check_media_browser.cjs#main
+        lines:
+        - 20
+        - 20
+        reads:
+        - card
+        writes:
+        - frame
+      - text: 等待场景或图表真正画出来
+        target: scripts/check_media_browser.cjs#main
+        lines:
+        - 22
+        - 22
+        reads:
+        - reduced_motion
+        writes:
+        - assertion
+    - target: README.md#atlas-explainer/Host protocol
+      gist: 规定宿主与卡片的 postMessage 消息、iframe 沙箱和 srcdoc 约束

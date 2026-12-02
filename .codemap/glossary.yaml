@@ -1,0 +1,138 @@
+# Repository domain glossary. Written via `codeatlas glossary apply`.
+terms:
+  MEDIA_SCHEME:
+    what: 作者页面里引用烘焙媒体的自定义前缀。打包器看到这个前缀，才会去 media 目录找对应名字的清单，顺手把外链堵在门外。
+    shape: 'str，固定值 atlas-media:'
+    example: examples/media-showcase/index.html 写 <ex-scene src="atlas-media:stages">，对应 media/stages.json。
+    target: src/atlas_explainer/pack.py#MEDIA_SCHEME
+  MEDIA_TAGS:
+    what: 告诉 HTML 扫描器哪种自定义标签可以带 atlas-media 名字，以及它应该期待哪一种烘焙清单，避免场景标签偷拿动画图。
+    shape: dict[str, str]，把 ex-anim/ex-chart/ex-scene 映射到 anim/chart/scene
+    example: 'src/atlas_explainer/pack.py 的 MEDIA_TAGS 里 {"ex-scene": "scene"} 对应 media-showcase 的 stages 场景。'
+    target: src/atlas_explainer/pack.py#MEDIA_TAGS
+  CANONICAL_CSS:
+    what: 作者唯一允许写出的样式套件占位符。lint 先统一它的引号和斜杠，pack 再把 v1.css 文本整段塞进 style 标签。
+    shape: str，一行固定的 link 标签
+    example: examples/media-showcase/index.html 写 <link rel="stylesheet" href="atlas-kit:1.css">，打包后变成内联 CSS。
+    target: src/atlas_explainer/pack.py#CANONICAL_CSS
+  CANONICAL_JS:
+    what: 作者唯一允许写出的行为套件占位符。它必须是空脚本体，作者不能在这里夹自己的代码，打包器才替换成 v1.js。
+    shape: str，一行固定的 script 标签
+    example: examples/media-showcase/index.html 末尾写 <script src="atlas-kit:1.js"></script>。
+    target: src/atlas_explainer/pack.py#CANONICAL_JS
+  CSP:
+    what: 单页自己的安全策略模板：默认拒绝一切资源，只放行内联样式、data 图片/音视频以及打包器逐字算出的脚本哈希。
+    shape: str 模板，含 {script_src} 占位符
+    example: pack.py 的 CSP 以 default-src 'none' 开头；media-showcase 的 CSP 还允许 kit 与 Vega 运行时的 sha256 哈希。
+    target: src/atlas_explainer/pack.py#CSP
+  RUNTIME:
+    what: 交互图表专用的一段第三方运行时。只有某张卡的媒体清单里真的有 vega 规格，打包器才把这两份脚本和 BSD 通知一起内联。
+    shape: list[Path]，指向 vendored vega.min.js 与 vega-interpreter.min.js
+    example: 'examples/media-showcase/media/bake.yaml 给 labels 开了 interactive: true，因此打包页会带上 RUNTIME 两段脚本。'
+    target: src/atlas_explainer/pack.py#RUNTIME
+  NARRATION:
+    what: 卡级语音音轨在媒体注册表里的保留名。它不是 HTML 标签，所以加载器会主动把 narration.json 一起注册，供放映时逐帧朗读。
+    shape: str，固定值 narration
+    example: scripts/narrate_scene.py 写出 media/narration.json，pack.py 的 NARRATION 让这条音轨随卡内联。
+    target: src/atlas_explainer/pack.py#NARRATION
+  SCENE_KINDS:
+    what: 场景里一个节点能长成什么形状。校验器用它挡住拼错的类型，也让 record/list 能按行展示 patch 和 append。
+    shape: set[str]，允许 box/chip/label/dot/bar/record/list
+    example: examples/media-showcase/media/scenes/stages.yaml 的 row 是 chip，clean/index/split 是 box。
+    target: src/atlas_explainer/media.py#SCENE_KINDS
+  SCENE_LAYOUTS:
+    what: 作者声明布局名后，烘焙器就替他算节点位置和画布尺寸，不用在 YAML 里手写每个像素坐标。
+    shape: set[str]，允许 flow/compare/split/grid/layers
+    example: tests/test_scenes.py 的自动布局测试覆盖 flow、compare、layers、grid 和 split 五种模式。
+    target: src/atlas_explainer/media.py#SCENE_LAYOUTS
+  SCENE_MAX_STEPS:
+    what: 一张活体场景最多允许读者点十二次。步数设上限，是为了让逐帧重放和 Chrome 逐帧几何审计的成本可控。
+    shape: int，固定值 12
+    example: examples/media-showcase/media/scenes/stages.yaml 有 5 个 steps，validate_scene 允许；写成 13 步会被打回。
+    target: src/atlas_explainer/media.py#SCENE_MAX_STEPS
+  MAX_FRAMES:
+    what: 连续动画最多保留多少帧。超过就等间隔抽稀，宁可少几帧也不要让单页背着一部电影到处跑。
+    shape: int，固定值 240
+    example: examples/renderer-imports 的 motion 只有 13 张 PNG，低于 MAX_FRAMES，因此 _subsample 原样保留。
+    target: src/atlas_explainer/media.py#MAX_FRAMES
+  SHEET_BUDGET:
+    what: 一张 WebP 雪碧图的字节上限。画质从 80 一路降到 40，仍装不下就缩小单元格，保证浏览器解码和卡片体积都不失控。
+    shape: int，固定值 900000 字节
+    example: bake_anim 生成 motion.webp，_sheet 逐档尝试质量；media-showcase 没有动画，所以这条预算不走。
+    target: src/atlas_explainer/media.py#SHEET_BUDGET
+  sources:
+    what: 烘焙产物的原材料账单。lint 拿它重算当前源文件哈希，作者改了场景或图表却忘记重烘焙就会立刻过期。
+    shape: dict[str, str]，卡内相对路径到 16 位 SHA-256 摘要
+    example: examples/media-showcase/media/stages.json 的 sources 记着 media/scenes/stages.yaml 与 media/bake.yaml 的摘要。
+    target: examples/data-interactions/media/explore.json#sources
+  scene:
+    what: 烘焙后塞进清单的活体图数据。它保存的是可搜索文字、坐标和逐帧差异，不是一张烤熟的位图。
+    shape: dict，含 size、nodes、edges、steps 的归一化场景
+    example: media/stages.json 的 scene 有 4 个 nodes、2 条 edges、5 个 steps，浏览器每次点击从初始状态重放到当前帧。
+    target: examples/media-showcase/media/stages.json#scene
+  patch:
+    what: 一步里改掉 record/list 现有行的值。归一化器会把这一步之前的完整行状态复制下来，保证前后帧能独立跳。
+    shape: 'dict[str, dict]，节点 id 到 {行键: 新值或 {v, tone}}'
+    example: normalize_scene 读 patch 时执行 hit["v"], hit["tone"] = new_v, tone，替换 A-1001 的 category 值。
+  append:
+    what: 给 list 或 record 节点长出新的清单项，让图上真的多一条记录，而不是只把某个框点亮。
+    shape: dict[str, list | scalar]，节点 id 到要追加的一行或多行
+    example: tests/test_scenes.py 的活体场景测试用 append 给 log_list 追加结果，再检查每一行都画得下。
+  badge:
+    what: 挂在节点右上角的状态胶囊。它把当前帧的关键状态用 ✓、等待中、完成这类短标签写出来，不占正文。
+    shape: dict 或 str，归一化成 {text, tone}
+    example: _norm_badge 看到 ✓ 推断 ok 色调；normalize_scene 会把每步 badge 编译进 scene.steps。
+  active_edges:
+    what: 当前这一步要高亮的箭头。作者写 [from, to] 节点对，归一化器按边表换成下标，避免以后插一条边就全错位。
+    shape: list[int]，归一化后的边下标
+    example: normalize_scene 用 edge_lookup[(item[0], item[1])] 把场景里的节点对换成 active_edges。
+  units:
+    what: 代码聚光灯里的 IO 铁证清单。每条都带目标符号、调用式、输入输出框和源码行段，读者点开就能核对函数到底读写了什么。
+    shape: list[dict]，一条讲卡里 1 到 4 个最小符号单位
+    example: src/atlas_explainer/media.py 的 _norm_code_spotlight 会校验 units 的 target、in、out 与 focus_line。
+  registry:
+    what: 打包器写进 application/json 脚本标签、再由 v1.js 解析出来的媒体总表。页面想显示 stages 或 labels，都来这里按名字取。
+    shape: JS 对象，atlas-media 名到烘焙清单
+    example: pack_html 写 <script type="application/json" id="atlas-media-registry">，v1.js 的 mediaFor 从 registry
+      取 stages。
+  vega:
+    what: 交互图表的可运行说明书；静态图表这里就是 None。只有作者明确要交互，bake_chart 才会顺手编译它。
+    shape: dict 或 None，按 light/dark 两套主题编译的 Vega 规格
+    example: examples/media-showcase/media/labels.json 的 vega 有 light 与 dark 两份，survivors.json 的 vega 是 null。
+    target: examples/data-interactions/media/explore.json#vega
+  stateAt:
+    what: 浏览器里从 0 到 k 逐帧重放场景增量，算出当前哪些节点可见、文字是什么、哪条边高亮。
+    shape: JS 函数，输入帧号 k，输出 st 状态对象
+    example: v1.js 的 stateAt(k) 返回 st.rows、st.badge、st.activeEdges，show(k) 再把它们画回 SVG。
+  atlas-media-registry:
+    what: 零外链单页里媒体总表的物理存放位置。它不执行脚本，只把烘焙清单原样交给浏览器套件读取。
+    shape: HTML script 标签 id，内容是 application/json
+    example: pack_html 用 id="atlas-media-registry" 装 stages、survivors、labels 三份清单。
+  narration:
+    what: 作者预先念好的离线音轨。放映时一帧配一段音频，语音播完才翻下一帧，浏览器没好声音也不会卡住。
+    shape: dict，帧号到 data:audio/ogg URI 的映射
+    example: scripts/narrate_scene.py 把 5 个场景步骤读成 Opus，再写进 media/narration.json。
+  cinema.token:
+    what: 放映器的作废标记。旧音频或旧定时器回来时发现令牌对不上，就不会把已经跳过的帧又翻一次。
+    shape: int，每次换帧或停播自增的令牌
+    example: v1.js 的 stopSpeech 与 scheduleNext(token) 都先检查 cinema.token === token，才允许继续播放。
+  AUDIT_FN:
+    what: 真实 Chrome 里的逐帧几何检查代码。它把普通模式和全屏放映都点一遍，量文字溢出、节点重叠和边标签压盖。
+    shape: JS 模板字符串，交给 CDP Runtime.evaluate 注入页面
+    example: src/atlas_explainer/kit/audit.mjs 的 AUDIT_FN 会执行 sc.__scene.go(i) 与 checkFrame(i, 'cinema')。
+    target: skill/explain/scripts/audit_scene.mjs#AUDIT_FN
+  _Scan.media:
+    what: 记下页面到底引用了哪些烘焙媒体，后面才能逐个查清单是否存在、是否过期，而不是只扫一遍 URL 就算完。
+    shape: list[tuple]，HTML 扫描时收集的行号、标签与 atlas-media 名
+    example: media-showcase 的 index.html 被扫描后，_Scan.media 收集到 stages、survivors、labels 三个名字。
+    target: src/atlas_explainer/pack.py#_Scan.media
+  _Scan.script_body:
+    what: 专门盯住作者有没有往脚本标签里夹代码。套件占位符必须是空脚本，其他脚本正文一律进黑名单。
+    shape: str 或 None，当前 script 标签内的文本
+    example: tests/test_lint_hardening.py 伪造 <script> 内容，_Scan.script_body 让 lint_card 报 external script。
+    target: src/atlas_explainer/pack.py#_Scan.script_body
+  MAX_MEDIA_BYTES:
+    what: 一张卡所有烘焙媒体的总预算。交互图表会把 Vega 运行时也算进来，逼作者只在真需要点选和 tooltip 时开交互。
+    shape: int，固定值 2000000 字节
+    example: labels 是 interactive 图表，打包时约 550 KB 运行时计入 MAX_MEDIA_BYTES，而不是作者正文预算。
+    target: src/atlas_explainer/pack.py#MAX_MEDIA_BYTES
