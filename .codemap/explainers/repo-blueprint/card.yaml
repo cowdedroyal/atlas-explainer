@@ -29,7 +29,7 @@ anchor_hashes:
   src/atlas_explainer/media.py#bake_card: 2a8e0d5a0b2fc32a
   src/atlas_explainer/pack.py#lint_card: 41dadc1480b95d8a
   src/atlas_explainer/pack.py#pack_html: 77831ca14d8484a2
-  README.md#atlas-explainer/Neural narration: 2d19a862e14383ca
-  README.md#atlas-explainer/Host protocol: d517a330cb29d8b0
-run: run-20261202-145508
-at: '2026-12-02T14:55:08'
+  README.md#atlas-explainer/Neural narration: d98ede816a5084fe
+  README.md#atlas-explainer/Host protocol: b6432e1652bde742
+run: run-20261202-151735
+at: '2026-12-02T15:17:35'

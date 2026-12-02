@@ -1,53 +1,83 @@
 # atlas-explainer
 
-Explainer cards for [Code Atlas](https://github.com/cowdedroyal/code-atlas): visual answers to "I don't understand this part of the code",
-kept in the repository so the next reader doesn't have to ask again.
+<div align="center">
 
-Live Code Atlas map of this repository: https://cowdedroyal.github.io/atlas-explainer/
+**Self-contained, CSP-sandboxed visual explainer cards for [Code Atlas](https://github.com/cowdedroyal/code-atlas).**
+
+[![Live Map](https://img.shields.io/badge/Live_Map-GitHub_Pages-2563eb?style=for-the-badge&logo=githubpages&logoColor=white)](https://cowdedroyal.github.io/atlas-explainer/)
+[![Code Atlas](https://img.shields.io/badge/Viewer-Code_Atlas-0f172a?style=for-the-badge&logo=github&logoColor=white)](https://cowdedroyal.github.io/code-atlas/)
+[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)](pyproject.toml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-16a34a?style=for-the-badge)](LICENSE)
+
+**English** | [简体中文](README.zh-CN.md)
+
+[Explore Live Map](https://cowdedroyal.github.io/atlas-explainer/) · [Try It](#try-it) · [Component Kit](#writing-a-card) · [Install Agent Skill](#install-the-skill) · [Host Protocol](#host-protocol)
+
+</div>
+
+<p align="center">
+  <img src="docs/images/overview-map.png" alt="atlas-explainer mapped by Code Atlas" width="100%" />
+</p>
+
+> Turn *"I don't understand how this part of the code works"* into a clickable, narrated, zero-network visual page stored right inside `.codemap/explainers/<id>/` — so the next reader never has to ask again.
+
+---
+
+## Visual Showcase
+
+### 1. Live `<ex-scene>` Diagrams + Synced Code Flow
+
+Authored as compact YAML (`record`, `list`, `box`, `chip` primitives with step-by-step diffs), baked into a few kilobytes of JSON, and rendered as crisp themed SVG with inline non-autoplay read-aloud (`🔊`) and synced `B = f(A)` code cards in Code Atlas.
+
+<p align="center">
+  <img src="docs/images/explainer-unitflow.png" alt="Live ex-scene diagram paired with synced UnitFlow code cards" width="100%" />
+</p>
+
+### 2. Widescreen Cinema Playback
+
+Any card with a scene or stepper gets a **Cinema Mode** (`放映`) with synchronized speech synthesis (or baked Opus narration), frame stepper, and `⏮ Prev / Next ⏭` episode switching across the whole tour — completely offline inside a strict CSP sandbox.
+
+<p align="center">
+  <img src="docs/images/cinema-mode.png" alt="atlas-explainer Cinema Mode with episode navigation" width="100%" />
+</p>
+
+---
+
+## How a Card Travels from YAML to Sandbox
+
+```mermaid
+flowchart LR
+  Src["card.yaml + index.html\n+ media/scenes/*.yaml / *.vl.json"] --> Bake["atlas-explainer bake\nRender scenes, Vega-Lite SVGs & sprites"]
+  Bake --> Lint["atlas-explainer lint\nZero external URLs, no author JS,\n120 KB content & 100 KB kit caps"]
+  Lint --> Pack["atlas-explainer pack\nInline kit + media registry +\nhash-based CSP (no unsafe-eval)"]
+  Pack --> Host["Code Atlas Reading Layer\n<iframe sandbox='allow-scripts'>\npostMessage theme / step / nav"]
+```
 
 A **card** is a small directory under `.codemap/explainers/<id>/`:
 
 ```text
 card.yaml    who asked what, and which files/symbols/regions the card explains
 index.html   the explanation: one self-contained page written with the component kit
+media/       optional authored YAML scenes, Vega-Lite specs, and baked JSON manifests
 ```
 
-This repository holds the pieces that authors and agents need, independent of the viewer:
+### Repository Map
 
-| Path | What |
+| Path | Responsibility |
 |---|---|
 | `src/atlas_explainer/card.schema.json` | JSON Schema of `card.yaml` (kit 1) |
-| `src/atlas_explainer/kit/v1.css`, `v1.js` | the component kit: `ex-qa`, `ex-table`, `ex-flow`/`ex-stage`, `ex-compare`, `ex-anim`, `ex-chart` |
-| `src/atlas_explainer/pack.py`, `cli.py` | `lint` (is the card safe and well-formed), `bake` (frames and charts), `pack` (inline the kit and media, add a CSP) |
-| `src/atlas_explainer/media.py` | turning authored animation sources and Vega-Lite specs into what a card can carry |
-| `src/atlas_explainer/media/vendor/` | the Vega runtime that interactive charts are inlined with (BSD-3, see its README) |
-| `skill/explain/` | the flow skill: locate the tour step the reader is stuck on, keep the tour accurate at function level, and hang a small step-through card on each step (no autoplay); lead + subagents build steps in parallel |
-| `preview/host.html` | a stand-in for Code Atlas's reading layer: sandboxed iframe, theme/language/size messages |
-| `examples/` | cards that pass lint and demonstrate every component |
+| `src/atlas_explainer/kit/v1.css`, `v1.js` | Component kit: `<ex-scene>`, `<ex-qa>`, `<ex-table>`, `<ex-flow>`, `<ex-compare>`, `<ex-anim>`, `<ex-chart>`, inline read-aloud & Cinema player |
+| `src/atlas_explainer/kit/audit.mjs` | Real-Chrome geometry auditor (overlaps, clipping, font minimums, Cinema fill) |
+| `src/atlas_explainer/pack.py`, `cli.py` | `lint` (safety & schema gate), `bake` (scenes/charts/frames), `pack` (inline kit + media + CSP) |
+| `src/atlas_explainer/media.py` | Compiles authored scene YAML, Vega-Lite charts, and Motion Canvas / Manim frames |
+| `src/atlas_explainer/media/vendor/` | Vendored Vega + `vega-interpreter` runtime (BSD-3, runs without `unsafe-eval`) |
+| `skill/explain/` | Agent Skill for designing, parallel-building, and auditing explainer suites |
+| `preview/host.html` | Standalone sandboxed host harness for previewing packed cards |
+| `examples/` | Lint-passing reference cards demonstrating every component |
 
-Receiving cards — resolving anchors against the scanned index, staleness, `build`, the detail-panel list, the reading
-layer — lives in Code Atlas. The two sides only share the manifest schema and the host protocol below.
-Design: [code-atlas/docs/explainer-design.md](https://github.com/cowdedroyal/code-atlas/blob/feat/explainer-cards/docs/explainer-design.md).
+Receiving cards — anchor resolution, staleness tracking, `build`, and the 3-pane viewer — lives in [Code Atlas](https://github.com/cowdedroyal/code-atlas). Both repositories share only the manifest schema and the [Host protocol](#host-protocol). Design doc: [code-atlas/docs/explainer-design.md](https://github.com/cowdedroyal/code-atlas/blob/main/docs/explainer-design.md).
 
-## Install the skill
-
-The skill is a plain Agent Skills folder. Copy it where your coding agent looks for skills, next to the `codeatlas` skill:
-
-```bash
-cp -r skill/explain ~/.claude/skills/explain          # Claude Code
-cp -r skill/explain <repo>/.agents/skills/explain     # per-repository, for other agents
-```
-
-Then point the agent at a flow: say "把这条流程讲清楚" / "这一步没懂" (or "沉淀成一条流程"). It needs
-`codeatlas` with the `tour` and `card` commands (this repository's sibling `code-atlas`).
-
-If the explanation is one giant page — or the tour stops at file level — say "把这条流程做成讲解" / "make this flow
-explainable". The `explain` skill works one level up: a Code Atlas **tour** (an ordered walk through the code, each
-step a function) is the unit, and each step gets its own small step-through card, so the reader opens one step at a
-time instead of one giant page. Tours are validated for connectivity and for the card hanging on the right step; cards
-are validated per frame (overlaps, caption length, label budget, no autoplay, ≤80 KB). Readability is bought with more
-frames, never by shortening sentences or moving prose into the figure. A lead agent can fan the steps out to several
-subagents, and two newcomers must retell the flow step by step before it is accepted.
+---
 
 ## Try it
 
@@ -57,13 +87,28 @@ uv sync --extra media                      # + bake: pillow, vl-convert, imageio
 uv run atlas-explainer bake examples       # only needed after editing media sources
 uv run atlas-explainer lint examples
 uv run atlas-explainer pack examples -o dist/cards
-uv run python -m http.server 8790          # then open http://localhost:8790/preview/host.html
+uv run python -m http.server 8790          # open http://localhost:8790/preview/host.html
 uv run pytest
 ```
 
+---
+
+## Install the skill
+
+`skill/explain/` is a plain Agent Skills folder. Copy it alongside the `codeatlas` skill:
+
+```bash
+cp -r skill/explain ~/.claude/skills/explain          # Claude Code
+cp -r skill/explain <repo>/.agents/skills/explain     # per-repository / other agents
+```
+
+Then ask your agent to explain a repository or flow (e.g. *"把这条流程做成讲解"* / *"make this flow explainable"*). It pairs with `codeatlas` to produce a connected function-level tour and zero-ellipsis step-through cards, validated by real-Chrome geometry auditing (`audit.mjs`).
+
+---
+
 ## Writing a card
 
-The page links the kit through two fixed placeholders and contains no other script:
+The page links the kit through two fixed placeholders and contains no author `<script>`:
 
 ```html
 <link rel="stylesheet" href="atlas-kit:1.css">
@@ -71,69 +116,44 @@ The page links the kit through two fixed placeholders and contains no other scri
 <script src="atlas-kit:1.js"></script>
 ```
 
-| Element | Use |
+| Element | Purpose |
 |---|---|
-| `<ex-qa q="reader's question">…</ex-qa>` | a question and its answer; one chapter of the card |
-| `<ex-table source="real" origin="…" at="…"><table>…</table></ex-table>` | a data sample. `source` is **required**: `real` (also needs `origin`: the file, command or log it was read from) or `illustrative` (shown with a warning badge) |
-| `<ex-flow><ex-stage title tag><ex-in>…</ex-in><ex-out>…</ex-out><ex-why>…</ex-why></ex-stage>…</ex-flow>` | the same data travelling through stages: input, output and the reason, collapsible, numbered |
-| `<ex-compare><ex-before>…</ex-before><ex-after>…</ex-after></ex-compare>` | before/after text; the words that changed are highlighted on both sides |
-| `<ex-scene src="atlas-media:name" source="…" caption="…">` | a diagram the reader clicks through: labelled boxes, arrows and per-step payloads that change; each click is one sentence of explanation |
-| `<ex-anim src="atlas-media:name" source="…" caption="…" autoplay loop>` | a baked frame animation — only for continuous motion |
-| `<ex-chart src="atlas-media:name" source="…" caption="…" interactive>` | a baked Vega-Lite chart; `interactive` keeps tooltips, selections and legend toggles |
-| `<a href="atlas://path/to/file.py#symbol">` | asks the host to open that node on the map |
+| `<ex-scene src="atlas-media:name" source="…" caption="…">` | **(Default)** Click-through live SVG diagram with `record`/`list`/`box`/`chip` primitives, state diffs, inline read-aloud, and Cinema playback |
+| `<ex-qa q="reader's question">…</ex-qa>` | Question-and-answer chapter block |
+| `<ex-table source="real" origin="…" at="…"><table>…</table></ex-table>` | Data sample (`source` is required: `real` with `origin`, or `illustrative` with warning badge) |
+| `<ex-flow><ex-stage title tag><ex-in>…</ex-in><ex-out>…</ex-out><ex-why>…</ex-why></ex-stage></ex-flow>` | Numbered, collapsible input → output → rationale pipeline stages |
+| `<ex-compare><ex-before>…</ex-before><ex-after>…</ex-after></ex-compare>` | Inline word-level before/after diff |
+| `<ex-chart src="atlas-media:name" source="…" caption="…" interactive>` | Baked Vega-Lite chart (dual-theme SVG, plus CSP-safe interactive Vega view) |
+| `<ex-anim src="atlas-media:name" source="…" caption="…" loop>` | Baked frame sprite sheet from Motion Canvas / Manim / video (for continuous motion only) |
+| `<a href="atlas://path/to/file.py#symbol">` | Asks the host viewer to navigate directly to that symbol on the map |
 
-Everything else is ordinary HTML (headings, paragraphs, lists, `code`, `pre`, plain tables, inline `style`, `data:image/…`).
-Lint rejects: other scripts or event handlers, network APIs, `iframe`/`object`/`form`/`base`, any URL that leaves the card
-(`http(s):`, protocol-relative, `file:`, `javascript:`), CSS `@import`/external `url()`, tables without a declared source,
-`atlas-media:` names that were never baked or that changed since the bake, and cards whose authored content exceeds
-120 KB once packed (the kit is budgeted separately).
+<details>
+<summary><strong>Security Gates, Media Budgets & Baking Recipes</strong></summary>
 
-## Scenes, charts and animations
+### Lint & Safety Guarantees
+`pack.lint_card` strictly rejects:
+- Any author `<script>` or inline event handler (`onclick`, `onload`, …)
+- Network APIs, `iframe`, `object`, `form`, `base`, external URLs (`http(s):`, `//`, `file:`, `javascript:`), or CSS `@import` / external `url()`
+- Tables missing a declared `source`
+- Missing or stale `atlas-media:` manifests
+- Authored HTML exceeding **120 KB** (the inlined kit is budgeted separately at **≤ 100 KB**, and baked media has a **2 MB** budget)
 
-Text and tables cannot show *what changes between two states*, *how much against what*, or *continuous motion*. Those
-get baked media, because the tools behind them are either too heavy for a reader with no network and no scripts of its
-own, or would bake the explanation into pixels:
-
-| Form | Written as | What the reader gets |
-|---|---|---|
-| `<ex-scene>` **(default)** | `media/scenes/<name>.yaml` | boxes, chips, arrows and values drawn as live SVG; each click reveals a step, changes a payload and prints one sentence |
-| `<ex-chart>` | `media/<name>.vl.json` (Vega-Lite, BSD) | an inline SVG chart per theme, or a real interactive Vega view |
-| `<ex-anim>` | stills from [Motion Canvas](https://github.com/motion-canvas/motion-canvas) (MIT) or Manim (MIT), or a video | a frame player — for motion that has no discrete steps |
-
-A scene is the form to reach for: it is a few kilobytes, its text is searchable, themed and translated, and the reader
-stops where they want. A video is the last resort: it cannot be stopped at a step, and it costs hundreds of kilobytes.
-
-```
-card/
-  card.yaml
-  index.html           <ex-scene src="atlas-media:clean-pipeline">, <ex-chart src="atlas-media:throughput">
-  media/
-    scenes/clean-pipeline.yaml   authored: nodes, edges, steps            ← the explanation itself
-    clean-pipeline.json          baked manifest (commit)
-    throughput.vl.json           authored Vega-Lite spec; CSVs sit next to it
-    throughput.json              baked: SVG per theme, compiled Vega spec (commit)
-```
+### Baking Media
 
 ```bash
-uv run atlas-explainer bake path/to/card            # write scenes, compile charts, render frames
+uv run atlas-explainer bake path/to/card            # compile scenes, charts, and frames
 uv run atlas-explainer bake path/to/card --only flow
-uv run atlas-explainer lint path/to/card            # also: is the baked media current?
+uv run atlas-explainer lint path/to/card            # verify baked manifests match sources
 ```
 
-A card may declare a `run` command in `media/bake.yaml` to render its frames. That is author-controlled shell code,
-so `bake` refuses to run it unless you opt in with `--allow-run` (or `ATLAS_EXPLAINER_ALLOW_RUN=1`); do that only for
-a card you trust.
+- A scene is typically **3–6 KB**, stays searchable and theme-aware, and lets readers pause on any step.
+- Custom `run` commands in `media/bake.yaml` are refused unless opted in via `--allow-run` (or `ATLAS_EXPLAINER_ALLOW_RUN=1`).
+- Interactive Vega charts execute through `vega-interpreter` (no `new Function`), so the card's CSP requires neither `'unsafe-eval'` nor `'unsafe-inline'`.
+- Full scene schema & recipes: [skill/explain/references/builder.md](skill/explain/references/builder.md).
 
-Two details make this safe: the sheet becomes a `data:` URI inside the page (images and canvas only, no `video`), and
-interactive charts run Vega through `vega-interpreter` rather than `new Function`, so the card's CSP needs neither
-`'unsafe-eval'` nor `'unsafe-inline'`: `script-src` lists the hashes of the kit and of the runtime when a chart needs
-it. The runtime is vendored once in `src/atlas_explainer/media/vendor/` and inlined only into cards that ask for it.
+</details>
 
-Sizes: a scene is 3–6 KB, a 12-frame sheet 20–120 KB, a static chart 25–60 KB, an interactive chart about 550 KB. The
-page budget is 120 KB of authored content; the inlined kit is capped at 90 KB and the Vega runtime is charged to the
-media budget, so a kit update cannot push stored cards over the limit. Baked media has its own 2 MB budget. The scene
-schema and recipes for charts, Motion Canvas and Manim are in
-[skill/explain/references/builder.md](skill/explain/references/builder.md).
+---
 
 ## Neural narration
 
@@ -163,6 +183,8 @@ For the browser regression check, pack the examples and run
 `node scripts/check_media_browser.cjs <packed-dir>` with Playwright installed. `PLAYWRIGHT_MODULE` can point at an
 existing Playwright module and `CHROMIUM_EXECUTABLE_PATH` at an existing Chromium executable.
 
+---
+
 ## Host protocol
 
 The viewer runs the packed page in `<iframe sandbox="allow-scripts">` (no `allow-same-origin`); the page's own CSP forbids
@@ -171,8 +193,12 @@ all network access and allows only the hashes of the scripts pack inlined. Messa
 | Direction | Message |
 |---|---|
 | host → card | `{type:"atlas:theme", theme:"light"\|"dark", lang:"zh", scale:1.0}` |
+| host → card | `{type:"atlas:nav", prev:{id,title}\|null, next:{id,title}\|null, index:number, total:number}` |
+| host → card | `{type:"atlas:cinema", on:boolean}` |
 | card → host | `{type:"atlas:ready", kit:1}` after load |
 | card → host | `{type:"atlas:height", height:<px>}` whenever the content size changes |
+| card → host | `{type:"atlas:step", step, total, title, code}` when the reader changes scene step |
+| card → host | `{type:"atlas:nav-card", id:"<card-id>"}` when switching episodes in Cinema mode |
 | card → host | `{type:"atlas:open", target:"<path>#<symbol>"}` when an `atlas://` link is clicked |
 
 Without a host the card follows the system light/dark preference.
@@ -180,6 +206,8 @@ Without a host the card follows the system light/dark preference.
 `preview/host.html` loads a card with `fetch` + `iframe.srcdoc` rather than `iframe.src`: the viewer is a static site
 and needs no extra route, and some embedded browsers refuse to navigate sub-frames by URL. A `srcdoc` document also
 inherits the embedding page's CSP, so the viewer's own policy must not be stricter than the card's.
+
+---
 
 ## License
 

@@ -50,3 +50,5 @@ rules:
   - media-baking
   - safety-contract
   - browser-kit
+- match: /README.zh-CN.md
+  region: project-foundation

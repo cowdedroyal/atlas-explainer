@@ -10,3 +10,6 @@
 {"at": "2026-12-02T14:55:08", "changes": {"cards": 1}, "intent": "card", "run": "run-20261202-145508"}
 {"at": "2026-12-02T14:55:08", "changes": {"cards": 1}, "intent": "card", "run": "run-20261202-145508"}
 {"at": "2026-12-02T14:55:08", "changes": {"assign": 0, "notes": 0, "regions": 0, "relations": 0, "tours": 1}, "intent": "compile-architecture-tour", "run": "run-20261202-145508-2", "state": {"assigned": 51, "regions": 9, "unassigned": 0}}
+{"at": "2026-12-02T15:17:34", "changes": {"assign": 1, "notes": 0, "regions": 0, "relations": 0, "tours": 0}, "intent": "assign-chinese-readme", "run": "run-20261202-151734", "state": {"assigned": 52, "regions": 9, "unassigned": 0}}
+{"at": "2026-12-02T15:17:35", "changes": {"cards": 1}, "intent": "card-confirm", "run": "run-20261202-151735"}
+{"at": "2026-12-02T15:17:35", "changes": {"cards": 1}, "intent": "card-confirm", "run": "run-20261202-151735"}

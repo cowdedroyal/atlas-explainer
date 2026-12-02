@@ -25,9 +25,9 @@ anchor_hashes:
   src/atlas_explainer/media.py#_route_edges: 8858a6325a7fce59
   src/atlas_explainer/media.py#validate_scene: 51803e4c86ac80b5
   src/atlas_explainer/media.py#bake_scene: 84de23bc2f036e8d
-  README.md#atlas-explainer/Neural narration: 2d19a862e14383ca
+  README.md#atlas-explainer/Neural narration: d98ede816a5084fe
   src/atlas_explainer/media.py#SCENE_MAX_STEPS: 834882b479f86d9e
   src/atlas_explainer/pack.py#audit_card_browser: 2bd07255ea4ab938
   src/atlas_explainer/kit/audit.mjs#AUDIT_FN: ad2a191ea0e64261
-run: run-20261202-145508
-at: '2026-12-02T14:55:08'
+run: run-20261202-151735
+at: '2026-12-02T15:17:35'
