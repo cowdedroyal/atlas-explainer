@@ -22,6 +22,9 @@
           play: "播放", pause: "暂停", frame: "帧", next: "下一步", prev: "上一步", sceneHint: "点一下，看下一步",
           cinema: "放映", cinemaHint: "连播并朗读每一帧", exitCinema: "退出放映", replay: "重播",
           resume: "继续", reading: "朗读中", paused: "已暂停", ended: "放映结束", voice: "音色",
+          prevEp: "上一集", nextEp: "下一集", epUnit: "集",
+          readStep: "朗读", readSpeaking: "朗读中", readArmed: "跟读中",
+          readStepHint: "朗读当前帧（手动切帧时自动跟读，不自动翻页）", readStopHint: "点击关闭朗读",
           layoutSide: "◫ 侧栏", layoutStack: "⬓ 底栏", layoutHint: "切换侧栏 / 底栏讲解布局",
           connecting: "正在连接语音…", retryVoice: "重试语音",
           ttsFallback: "语音不可用，按文字节奏播放", ttsBlocked: "浏览器没有可用的语音，按文字节奏播放",
@@ -30,6 +33,9 @@
           play: "Play", pause: "Pause", frame: "Frame", next: "Next step", prev: "Previous step", sceneHint: "Click to continue",
           cinema: "Play", cinemaHint: "Play every frame and read it aloud", exitCinema: "Exit", replay: "Replay",
           resume: "Resume", reading: "Reading", paused: "Paused", ended: "The end", voice: "Voice",
+          prevEp: "Prev ep", nextEp: "Next ep", epUnit: "ep",
+          readStep: "Read", readSpeaking: "Reading", readArmed: "Read on",
+          readStepHint: "Read this frame aloud (reads on manual step change, no auto-advance)", readStopHint: "Click to stop reading aloud",
           layoutSide: "◫ Side", layoutStack: "⬓ Bottom", layoutHint: "Switch side / bottom layout",
           connecting: "Connecting voice…", retryVoice: "Retry voice",
           ttsFallback: "Speech is unavailable; using reading pace", ttsBlocked: "No voice is available; using reading pace",
@@ -47,10 +53,21 @@
   }
 
   /* ---- host messages ---------------------------------------------------- */
+  var hostNav = null;
   window.addEventListener("message", function (e) {
     var d = e.data;
     if (!d) return;
-    if (d.type === "atlas:cinema" && d.on === false && cinema) { exitCinema(); return; }
+    if (d.type === "atlas:nav") {
+      hostNav = { index: Number(d.index) || 0, total: Number(d.total) || 0, prev: d.prev || null, next: d.next || null };
+      updateCinemaNav();
+      return;
+    }
+    if (d.type === "atlas:cinema") {
+      if (d.on === false && cinema) exitCinema();
+      else if (d.on === true && !cinema) { var cf = stepperFrames() || sceneFrames(); if (cf) enterCinema(cf, true); }
+      return;
+    }
+    if (d.type === "atlas:go-step" && typeof d.step === "number") { var sf = sceneFrames(); if (sf) sf.go(d.step); return; }
     if (d.type !== "atlas:theme") return;
     // Compare the theme that is actually in effect: the first message normally repeats the OS theme, and a message
     // without a valid theme must not rebuild live views (or throw away the reader's zoom and pan).
@@ -190,6 +207,7 @@
       launch.setAttribute("aria-label", t("cinema") + " — " + t("cinemaHint"));
       if (launch.lastElementChild) launch.lastElementChild.textContent = t("cinema");
     }
+    updateCinemaNav();
   }
 
   /* ---- baked media: <ex-anim> and <ex-chart> -------------------------------
@@ -636,6 +654,8 @@
     prev.type = "button";
     var next = el("button", "ex-next", t("next"));
     next.type = "button";
+    var readBtn = el("button", "ex-read");
+    readBtn.type = "button";
     var count = el("span", "ex-count");
     var dots = el("div", "ex-scene-dots");
     var dotEls = scene.steps.map(function (s, i) {
@@ -650,6 +670,7 @@
     bar.appendChild(prev);
     bar.appendChild(dots);
     bar.appendChild(next);
+    bar.appendChild(readBtn);
     bar.appendChild(count);
     fig.appendChild(cap);
     fig.appendChild(bar);
@@ -657,6 +678,31 @@
     renderBadge(node);
 
     var current = 0;
+    function syncReadBtn() {
+      var on = inlineSpeech.on && inlineSpeech.frames === node.__scene;
+      var speaking = on && inlineSpeech.speaking;
+      readBtn.textContent = "🔊 " + t(speaking ? "readSpeaking" : on ? "readArmed" : "readStep");
+      readBtn.className = "ex-read" + (on ? " is-on" : "") + (speaking ? " is-speaking" : "");
+      readBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      readBtn.title = t(on ? "readStopHint" : "readStepHint");
+    }
+    readBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (inlineSpeech.on && inlineSpeech.frames === node.__scene) {
+        stopInlineSpeech();
+      } else {
+        stopInlineSpeech();
+        inlineSpeech.on = true;
+        inlineSpeech.frames = node.__scene;
+        inlineSpeech.syncBtn = syncReadBtn;
+        syncReadBtn();
+        whenVoices(function () {
+          if (inlineSpeech.on && inlineSpeech.frames === node.__scene && !cinema) {
+            speakInlineFrame(node.__scene, current);
+          }
+        });
+      }
+    });
     function show(k) {
       current = Math.max(0, Math.min(scene.steps.length - 1, k));
       var st = stateAt(current);
@@ -823,6 +869,10 @@
         d.className = "ex-dot" + (i === current ? " is-on" : i < current ? " is-done" : "");
       });
       fig.setAttribute("data-step", String(current + 1));
+      post({ type: "atlas:step", step: current, total: scene.steps.length, title: step.title || "", code: step.code || null });
+      if (!inCinema() && inlineSpeech.on && inlineSpeech.frames === node.__scene) {
+        speakInlineFrame(node.__scene, current);
+      }
     }
     function inCinema() { return !!(fig.closest && fig.closest(".ex-cinema")); }
     prev.addEventListener("click", function (e) { e.stopPropagation(); show(current - 1); });
@@ -834,13 +884,13 @@
       if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") { e.preventDefault(); show(current + 1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); show(current - 1); }
     });
-    show(0);
     node.__scene = {
       el: node,
       count: scene.steps.length,
       go: show,
       relabel: function () {       // the button and the hint are the only scene strings built from t()
         next.textContent = t("next");
+        syncReadBtn();
         capDetail.textContent = scene.steps[current].detail || (current === 0 ? t("sceneHint") : "");
       },
       text: function (i) {
@@ -848,6 +898,8 @@
         return { title: st.title || "", detail: st.detail || "" };
       }
     };
+    syncReadBtn();
+    show(0);
   }
 
 
@@ -966,6 +1018,67 @@
    * no voice (or refuses to speak), a reading-pace timer keeps the screening running instead of stalling. */
   var cinema = null;
   var speech = typeof window.speechSynthesis !== "undefined" ? window.speechSynthesis : null;
+  var inlineSpeech = { on: false, speaking: false, token: 0, audio: null, frames: null, syncBtn: null };
+
+  function stopInlineAudio() {
+    inlineSpeech.token++;
+    inlineSpeech.speaking = false;
+    if (inlineSpeech.audio) {
+      var a = inlineSpeech.audio;
+      inlineSpeech.audio = null;
+      try { a.onended = null; a.onerror = null; a.pause(); a.removeAttribute("src"); a.load(); } catch (e) {}
+    }
+    if (speech && !cinema) {
+      try { if (speech.speaking || speech.pending || speech.paused) { speech.cancel(); speech.resume(); } } catch (e) {}
+    }
+    if (inlineSpeech.syncBtn) inlineSpeech.syncBtn();
+  }
+
+  function stopInlineSpeech() {
+    inlineSpeech.on = false;
+    stopInlineAudio();
+  }
+
+  function speakInlineFrame(frames, idx) {
+    if (!inlineSpeech.on || cinema || !frames) return;
+    stopInlineAudio();
+    var token = ++inlineSpeech.token;
+    var text = frames.text(idx);
+    var sentence = clean([text && text.title, text && text.detail].filter(Boolean).join("。"));
+    if (!sentence) return;
+    function finish() {
+      if (inlineSpeech.token !== token) return;
+      inlineSpeech.speaking = false;
+      if (inlineSpeech.syncBtn) inlineSpeech.syncBtn();
+    }
+    var n = narrationFor();
+    var track = n && n.frames ? n.frames[idx] : null;
+    var live = cinemaVoice || voiceFor(root.getAttribute("lang"));
+    if (track && track.audio && !(live && isNatural(live))) {
+      var a = new Audio(track.audio);
+      inlineSpeech.audio = a;
+      a.onplay = function () { if (inlineSpeech.token === token) { inlineSpeech.speaking = true; if (inlineSpeech.syncBtn) inlineSpeech.syncBtn(); } };
+      a.onended = finish;
+      a.onerror = finish;
+      var p = a.play();
+      if (p && typeof p.catch === "function") p.catch(finish);
+      return;
+    }
+    if (!speech) return;
+    var u = new window.SpeechSynthesisUtterance(sentence);
+    u.lang = root.getAttribute("lang") || "zh-CN";
+    if (live) { u.voice = live; cinemaVoice = live; }
+    u.rate = 1;
+    u.pitch = 1;
+    u.onstart = function () { if (inlineSpeech.token === token) { inlineSpeech.speaking = true; if (inlineSpeech.syncBtn) inlineSpeech.syncBtn(); } };
+    u.onend = finish;
+    u.onerror = finish;
+    try {
+      speech.resume();
+      if (speech.speaking || speech.pending) speech.cancel();
+      speech.speak(u);
+    } catch (e) { finish(); }
+  }
 
   function clampIndex(i, n) { return Math.max(0, Math.min(n - 1, i)); }
   function clean(s) { return (s || "").replace(/\s+/g, " ").trim(); }
@@ -1138,14 +1251,27 @@
     var prev = el("button", "ex-cinema-prev", "←");
     prev.type = "button";
     prev.setAttribute("aria-label", t("prev"));
+    prev.title = t("prev");
     var toggle = el("button", "ex-cinema-toggle");
     toggle.type = "button";
     var next = el("button", "ex-cinema-next", "→");
     next.type = "button";
     next.setAttribute("aria-label", t("next"));
+    next.title = t("next");
     controls.appendChild(prev);
     controls.appendChild(toggle);
     controls.appendChild(next);
+
+    var epNav = el("div", "ex-cinema-ep-nav");
+    epNav.style.display = "none";
+    var prevEp = el("button", "ex-cinema-ep-btn ex-cinema-ep-prev", "⏮ " + t("prevEp"));
+    prevEp.type = "button";
+    var epCount = el("span", "ex-cinema-ep-count");
+    var nextEp = el("button", "ex-cinema-ep-btn ex-cinema-ep-next", t("nextEp") + " ⏭");
+    nextEp.type = "button";
+    epNav.appendChild(prevEp);
+    epNav.appendChild(epCount);
+    epNav.appendChild(nextEp);
 
     var meta = el("div", "ex-cinema-meta");
     var voice = el("select", "ex-cinema-voice");
@@ -1162,6 +1288,7 @@
 
     bar.appendChild(track);
     bar.appendChild(controls);
+    bar.appendChild(epNav);
     bar.appendChild(meta);
 
     aside.appendChild(stepsEl);
@@ -1174,8 +1301,24 @@
     shell.appendChild(body);
     rootEl.appendChild(shell);
     return { root: rootEl, stage: stage, layoutBtn: layoutBtn, count: count, exit: exit, stepBtns: stepBtns,
-             cap: cap, capB: capB, capS: capS, prev: prev, toggle: toggle, next: next, voice: voice,
-             fill: fill, status: status, retry: retry };
+             cap: cap, capB: capB, capS: capS, prev: prev, toggle: toggle, next: next,
+             epNav: epNav, prevEp: prevEp, epCount: epCount, nextEp: nextEp,
+             voice: voice, fill: fill, status: status, retry: retry };
+  }
+
+  function updateCinemaNav() {
+    if (!cinema || !cinema.ui || !cinema.ui.epNav) return;
+    var ui = cinema.ui;
+    if (!hostNav || hostNav.total < 2) { ui.epNav.style.display = "none"; return; }
+    ui.epNav.style.display = "";
+    ui.prevEp.textContent = "⏮ " + t("prevEp");
+    ui.nextEp.textContent = t("nextEp") + " ⏭";
+    ui.prevEp.disabled = !hostNav.prev;
+    ui.prevEp.title = hostNav.prev ? hostNav.prev.title : "";
+    ui.nextEp.disabled = !hostNav.next;
+    ui.nextEp.title = hostNav.next ? hostNav.next.title : "";
+    ui.nextEp.classList.toggle("is-highlight", !!(cinema.finished && hostNav.next));
+    ui.epCount.textContent = (hostNav.index + 1) + " / " + hostNav.total + " " + t("epUnit");
   }
 
   function applyCinemaLayout() {
@@ -1217,8 +1360,9 @@
     });
   }
 
-  function enterCinema(frames) {
+  function enterCinema(frames, fromHost) {
     if (cinema) return;
+    stopInlineSpeech();
     var fig = frames.el;
     var placeholder = document.createComment("atlas-cinema");
     fig.parentNode.insertBefore(placeholder, fig);
@@ -1256,6 +1400,12 @@
     ui.toggle.addEventListener("click", function () { if (cinema) { if (cinema.playing) pauseCinema(); else playCinema(); } });
     ui.prev.addEventListener("click", function () { jumpCinema(-1); });
     ui.next.addEventListener("click", function () { jumpCinema(1); });
+    ui.prevEp.addEventListener("click", function () {
+      if (hostNav && hostNav.prev) { stopSpeech(); stopInlineSpeech(); post({ type: "atlas:nav-card", id: hostNav.prev.id }); }
+    });
+    ui.nextEp.addEventListener("click", function () {
+      if (hostNav && hostNav.next) { stopSpeech(); stopInlineSpeech(); post({ type: "atlas:nav-card", id: hostNav.next.id }); }
+    });
     ui.retry.addEventListener("click", retryVoice);
     ui.voice.addEventListener("change", function () {
       if (!cinema) return;
@@ -1266,6 +1416,7 @@
       }
       if (!picked) return;
       cinema.voice = picked;
+      cinemaVoice = picked;
       cinema.live = true;
       cinema.broken = false;
       cinema.liveFailures = 0;
@@ -1278,9 +1429,10 @@
     });
     showFrame(0);
     updateToggle();
+    updateCinemaNav();
     ui.status.textContent = t("cinemaHint");
     fillVoiceSelect(ui.voice, cinema.voice);
-    post({ type: "atlas:cinema", action: "enter" });
+    if (!fromHost) post({ type: "atlas:cinema", action: "enter" });
     whenVoices(function () {
       if (!cinema) return;
       if (!cinema.voice) cinema.voice = voiceFor(root.getAttribute("lang"));
@@ -1345,6 +1497,7 @@
     cinema.speechDelay = 250;
     cinema.ui.retry.style.display = "none";
     updateToggle();
+    updateCinemaNav();
     showFrame(cinema.index);
   }
 
@@ -1373,6 +1526,7 @@
     cinema.finished = true;
     stopSpeech();
     updateToggle();
+    updateCinemaNav();
     cinema.ui.retry.style.display = "none";
     cinema.ui.status.textContent = t("ended");
   }
@@ -1386,6 +1540,7 @@
     cinema.liveFailures = 0;
     cinema.ui.retry.style.display = "none";
     showFrame(i);
+    updateCinemaNav();
     if (!cinema.playing) updateToggle();
   }
 
@@ -1643,6 +1798,10 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && !document.body.classList.contains("ex-cinema-on")) post({ type: "atlas:close" });
   }, true);
+
+  function cleanupAudio() { stopSpeech(); stopInlineSpeech(); }
+  window.addEventListener("pagehide", cleanupAudio);
+  window.addEventListener("beforeunload", cleanupAudio);
 
 
   function init() {

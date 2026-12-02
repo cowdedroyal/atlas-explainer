@@ -589,6 +589,68 @@ def _text_units(text: str | None) -> float:
     return sum(_char_units(ch) for ch in text)
 
 
+def _io_str(v: object, limit: int) -> str:
+    return str(v).strip()[:limit] if isinstance(v, (str, int, float)) and not isinstance(v, bool) else ""
+
+
+def _norm_io_rows(raw: object, max_rows: int) -> list[dict]:
+    rows: list[dict] = []
+    for r in (raw if isinstance(raw, list) else [])[:max_rows]:
+        if not isinstance(r, dict) or not _io_str(r.get("k"), 40):
+            continue
+        row: dict = {"k": _io_str(r["k"], 40), "v": _io_str(r.get("v"), 180)}
+        sub = [[_io_str(x[0], 40), _io_str(x[1], 180)] for x in (r.get("sub") or [])[:12]
+               if isinstance(x, list) and len(x) == 2]
+        if sub:
+            row["sub"] = sub
+        if isinstance(r.get("n"), int) and not isinstance(r.get("n"), bool):
+            row["n"] = r["n"]
+        if r.get("mark") is True:
+            row["mark"] = True
+        if r.get("schema") is True:
+            row["schema"] = True
+        rows.append(row)
+    return rows
+
+
+def _norm_io_boxes(raw: list) -> list[dict]:
+    """Structured unit IO from `codeatlas card compile`: `[{var, type?, type_target?, rows, more?}]`."""
+    boxes: list[dict] = []
+    for b in raw[:3]:
+        if not isinstance(b, dict) or not _io_str(b.get("var"), 60):
+            continue
+        box: dict = {"var": _io_str(b["var"], 60), "rows": _norm_io_rows(b.get("rows"), 8)}
+        if _io_str(b.get("type"), 60):
+            box["type"] = _io_str(b["type"], 60)
+        if _io_str(b.get("type_target"), 240):
+            box["type_target"] = _io_str(b["type_target"], 240).removeprefix("atlas://").replace("\\", "/")
+        more = _norm_io_rows(b.get("more"), 24)
+        if more:
+            box["more"] = more
+        boxes.append(box)
+    return boxes
+
+
+def _norm_unit_steps(raw: list) -> list[dict]:
+    steps: list[dict] = []
+    for s in raw[:4]:
+        if not isinstance(s, dict) or not _io_str(s.get("text"), 60):
+            continue
+        step: dict = {"text": _io_str(s["text"], 60)}
+        if _io_str(s.get("target"), 240):
+            step["target"] = _io_str(s["target"], 240).removeprefix("atlas://").replace("\\", "/")
+        ln = s.get("lines")
+        if (isinstance(ln, list) and len(ln) == 2 and all(isinstance(x, int) and not isinstance(x, bool) for x in ln)
+                and 1 <= ln[0] <= ln[1] <= 200_000):
+            step["lines"] = [ln[0], ln[1]]
+        for key in ("reads", "writes"):
+            names = [_io_str(n, 40) for n in (s.get(key) or []) if _io_str(n, 40)]
+            if names:
+                step[key] = names[:8]
+        steps.append(step)
+    return steps
+
+
 def _wrap_units(text: str, max_units: float, max_lines: int = 3) -> list[str]:
     """Deterministically wrap CJK/ASCII text into lines that fit inside `max_units`."""
     s = (text or "").strip()
@@ -649,6 +711,166 @@ def _norm_badge(val) -> dict | None:
         "ok" if any(m in txt for m in ("✓", "放行", "完成", "成功", "恢复")) else (
             "warn" if any(m in txt for m in ("⏸", "暂停", "背压", "等", "跳")) else "accent"))
     return {"text": txt[:28], "tone": tone}
+
+
+_LINE_SPAN_RE = re.compile(r"^(\d+)\s*[-–~:]\s*(\d+)$")
+_TARGET_TRAILING_SPAN = re.compile(r"^(.*?):(\d+)(?:\s*[-–~]\s*(\d+))?((?:#.+)?)$")
+
+
+def _parse_line_ranges(raw) -> list[list[int]]:
+    if raw is None or raw == "":
+        return []
+    if isinstance(raw, int) and not isinstance(raw, bool) and raw >= 1:
+        return [[raw, raw]]
+    if isinstance(raw, str):
+        out: list[list[int]] = []
+        for part in re.split(r"[,，\s]+", raw.strip()):
+            if not part:
+                continue
+            if part.isdigit():
+                n = int(part)
+                if n >= 1:
+                    out.append([n, n])
+                continue
+            m = _LINE_SPAN_RE.match(part)
+            if m:
+                a, b = int(m.group(1)), int(m.group(2))
+                if a >= 1 and b >= 1:
+                    out.append([min(a, b), max(a, b)])
+        return out
+    if isinstance(raw, (list, tuple)):
+        if (len(raw) == 2 and all(isinstance(x, int) and not isinstance(x, bool) for x in raw)
+                and raw[0] >= 1 and raw[1] >= 1):
+            return [[min(raw[0], raw[1]), max(raw[0], raw[1])]]
+        out = []
+        for item in raw:
+            out.extend(_parse_line_ranges(item))
+        return out
+    return []
+
+
+def _norm_code_spotlight(raw) -> dict | None:
+    """Normalize optional per-step source code spotlight (`{target, lines, note}` or `'path.py:10-30'`)."""
+    if raw is None or raw == "":
+        return None
+    if isinstance(raw, str):
+        raw = {"target": raw.strip()}
+    if not isinstance(raw, dict):
+        return {"target": ""}
+    target = str(raw.get("target") or raw.get("file") or raw.get("at") or raw.get("path") or "").strip()
+    if target.startswith("atlas://"):
+        target = target[len("atlas://"):]
+    ranges = _parse_line_ranges(
+        raw.get("lines") if "lines" in raw else (raw.get("ranges") if "ranges" in raw else raw.get("range"))
+    )
+    # Strip `:start-end` off `path/to/file.py:12-34` or `path/to/file.py:12-34#Sym` or `path/to/file.py#Sym:12-34`
+    if ":" in target and not target.startswith("region:"):
+        if "#" in target:
+            p_part, s_part = target.split("#", 1)
+            m_sym = re.match(r"^([^:]+):(\d+)(?:\s*[-–~]\s*(\d+))?$", s_part)
+            if m_sym:
+                s_part = m_sym.group(1)
+                a = int(m_sym.group(2))
+                b = int(m_sym.group(3) or a)
+                if not ranges and a >= 1 and b >= 1:
+                    ranges = [[min(a, b), max(a, b)]]
+            m_path = _TARGET_TRAILING_SPAN.match(p_part)
+            if m_path:
+                p_part = m_path.group(1)
+                a = int(m_path.group(2))
+                b = int(m_path.group(3) or a)
+                if not ranges and a >= 1 and b >= 1:
+                    ranges = [[min(a, b), max(a, b)]]
+            target = f"{p_part}#{s_part}" if s_part else p_part
+        else:
+            m_path = _TARGET_TRAILING_SPAN.match(target)
+            if m_path:
+                target = m_path.group(1) + (m_path.group(4) or "")
+                a = int(m_path.group(2))
+                b = int(m_path.group(3) or a)
+                if not ranges and a >= 1 and b >= 1:
+                    ranges = [[min(a, b), max(a, b)]]
+    raw_units = raw.get("units") if isinstance(raw.get("units"), list) else []
+    norm_units: list[dict] = []
+    for u in raw_units[:4]:
+        if not isinstance(u, dict):
+            continue
+        ut = u.get("target") or u.get("symbol") or u.get("id")
+        if not isinstance(ut, str) or not ut.strip():
+            continue
+        ut_clean = ut.strip().removeprefix("atlas://").replace("\\", "/")
+        u_entry: dict = {"target": ut_clean[:240]}
+        urole = u.get("role") or u.get("label") or u.get("title")
+        if isinstance(urole, str) and urole.strip():
+            u_entry["role"] = urole.strip()[:120]
+        for key in ("call", "gist"):
+            if isinstance(u.get(key), str) and u[key].strip():
+                u_entry[key] = u[key].strip()[:180 if key == "call" else 120]
+        uin = u.get("in") if "in" in u else u.get("input")
+        if isinstance(uin, str) and uin.strip():
+            u_entry["in"] = uin.strip()[:300]
+        elif isinstance(uin, list):
+            u_entry["in"] = _norm_io_boxes(uin)
+        uout = u.get("out") if "out" in u else u.get("output")
+        if isinstance(uout, str) and uout.strip():
+            u_entry["out"] = uout.strip()[:300]
+        elif isinstance(uout, list):
+            u_entry["out"] = _norm_io_boxes(uout)
+        if isinstance(u.get("steps"), list):
+            u_entry["steps"] = _norm_unit_steps(u["steps"])
+        fl = u.get("focus_line")
+        if (isinstance(fl, list) and len(fl) == 2
+                and all(isinstance(x, int) and not isinstance(x, bool) for x in fl)
+                and 1 <= fl[0] <= fl[1] <= 200_000):
+            u_entry["focus_line"] = [fl[0], fl[1]]
+        norm_units.append(u_entry)
+    if not target and norm_units:
+        target = norm_units[0]["target"]
+    if not target:
+        return None
+    out: dict = {"target": target.replace("\\", "/")}
+    if norm_units:
+        out["units"] = norm_units
+    norm_blocks: list[dict] = []
+    raw_blocks = raw.get("blocks") if isinstance(raw.get("blocks"), list) else []
+    for blk in raw_blocks[:6]:
+        if not isinstance(blk, dict):
+            continue
+        b_ranges = _parse_line_ranges(
+            blk.get("lines") if "lines" in blk else ([blk.get("line"), blk.get("end") or blk.get("line")]
+                                                     if isinstance(blk.get("line"), int) else None)
+        )
+        body = str(blk.get("body") or blk.get("text") or blk.get("note") or "").strip()
+        if not b_ranges or not body:
+            continue
+        b_entry: dict = {"line": b_ranges[0][0], "end": b_ranges[0][1], "body": body[:360]}
+        lbl = blk.get("label") or blk.get("title")
+        if isinstance(lbl, str) and lbl.strip():
+            b_entry["label"] = lbl.strip()[:120]
+        norm_blocks.append(b_entry)
+    if norm_blocks and not ranges:
+        ranges = [[b["line"], b["end"]] for b in norm_blocks]
+    if ranges:
+        out["ranges"] = ranges[:8]
+    if norm_blocks:
+        out["blocks"] = norm_blocks
+    raw_skips = raw.get("skips") if isinstance(raw.get("skips"), list) else []
+    norm_skips: list[dict] = []
+    for sk in raw_skips[:10]:
+        if not isinstance(sk, dict):
+            continue
+        s_from, s_to = sk.get("from"), sk.get("to")
+        if (isinstance(s_from, int) and not isinstance(s_from, bool)
+                and isinstance(s_to, int) and not isinstance(s_to, bool)
+                and 1 <= s_from <= s_to <= 200_000):
+            reason = str(sk.get("reason") or "外围工业样板").strip()[:160]
+            norm_skips.append({"from": s_from, "to": s_to, "reason": reason})
+    if norm_skips:
+        out["skips"] = norm_skips
+    note = raw.get("note") if "note" in raw else (raw.get("why") if "why" in raw else raw.get("caption"))
+    if isinstance(note, str) and note.strip():
+        out["note"] = note.strip()[:240]
+    return out
 
 
 def _norm_row(entry, is_record: bool = False, default_tone: str = "default") -> dict:
@@ -1219,6 +1441,9 @@ def normalize_scene(raw: dict) -> dict:
                 elif isinstance(item, (list, tuple)) and len(item) == 2 and (item[0], item[1]) in edge_lookup:
                     ae_idx.append(edge_lookup[(item[0], item[1])])
             step_obj["active_edges"] = ae_idx
+        code_sp = _norm_code_spotlight(step.get("code") if "code" in step else step.get("spotlight"))
+        if code_sp is not None:
+            step_obj["code"] = code_sp
         scene["steps"].append(step_obj)
     return scene
 
@@ -1359,7 +1584,76 @@ def validate_scene(scene) -> list[str]:
                         errors.append(f"{where}: rows names unknown node `{node_id}`")
                     else:
                         errors.extend(_validate_rows(f"{where}.rows[{node_id}]", rlist))
-        changes = any(step.get(k) for k in ("show", "hide", "focus", "move", "text", "sub", "value", "tone", "size", "rows", "badge", "active_edges"))
+        code_sp = step.get("code")
+        if code_sp is not None:
+            if not isinstance(code_sp, dict):
+                errors.append(f"{where}.code: must be an object with `target` (and optional `ranges`, `note`)")
+            else:
+                ct = code_sp.get("target")
+                if not isinstance(ct, str) or not ct.strip() or len(ct) > 240 or ".." in ct.split("/"):
+                    errors.append(f"{where}.code.target: must be a relative repo path or `path#Symbol`")
+                cr = code_sp.get("ranges")
+                if cr is not None:
+                    if (not isinstance(cr, list) or len(cr) > 8
+                            or any(not isinstance(p, list) or len(p) != 2
+                                   or any(not isinstance(x, int) or isinstance(x, bool) for x in p)
+                                   or p[0] < 1 or p[1] < p[0] or p[1] > 200_000 for p in cr)):
+                        errors.append(f"{where}.code.ranges: must be a list of `[start_line, end_line]` pairs (1-based)")
+                cblocks = code_sp.get("blocks")
+                if cblocks is not None:
+                    if not isinstance(cblocks, list) or len(cblocks) > 6:
+                        errors.append(f"{where}.code.blocks: must be a list of up to 6 callout blocks")
+                    else:
+                        for bi, blk in enumerate(cblocks):
+                            if (not isinstance(blk, dict)
+                                    or not isinstance(blk.get("line"), int) or isinstance(blk.get("line"), bool)
+                                    or not isinstance(blk.get("end"), int) or isinstance(blk.get("end"), bool)
+                                    or blk["line"] < 1 or blk["end"] < blk["line"] or blk["end"] > 200_000
+                                    or _text(blk.get("body"), 360) is None):
+                                errors.append(f"{where}.code.blocks[{bi}]: needs integer `line`/`end` and `body` (≤ 360 chars)")
+                            elif blk.get("label") is not None and _text(blk.get("label"), 120) is None:
+                                errors.append(f"{where}.code.blocks[{bi}].label: must be a string of at most 120 characters")
+                cskips = code_sp.get("skips")
+                if cskips is not None:
+                    if not isinstance(cskips, list) or len(cskips) > 10:
+                        errors.append(f"{where}.code.skips: must be a list of up to 10 skip ranges")
+                    else:
+                        for si, sk in enumerate(cskips):
+                            if (not isinstance(sk, dict)
+                                    or not isinstance(sk.get("from"), int) or isinstance(sk.get("from"), bool)
+                                    or not isinstance(sk.get("to"), int) or isinstance(sk.get("to"), bool)
+                                    or sk["from"] < 1 or sk["to"] < sk["from"] or sk["to"] > 200_000
+                                    or _text(sk.get("reason"), 160) is None):
+                                errors.append(f"{where}.code.skips[{si}]: needs integer `from`/`to` and `reason` (≤ 160 chars)")
+                cn = code_sp.get("note")
+                if cn is not None and _text(cn, 260) is None:
+                    errors.append(f"{where}.code.note: must be a string of at most 260 characters")
+                cunits = code_sp.get("units")
+                if cunits is not None:
+                    if not isinstance(cunits, list) or not 1 <= len(cunits) <= 4:
+                        errors.append(f"{where}.code.units: must be a list of 1–4 minimal unit entries")
+                    else:
+                        for ui, u in enumerate(cunits):
+                            if not isinstance(u, dict):
+                                errors.append(f"{where}.code.units[{ui}]: must be an object")
+                                continue
+                            ut = u.get("target")
+                            if not isinstance(ut, str) or not ut.strip() or len(ut) > 240 or ".." in ut.split("/"):
+                                errors.append(f"{where}.code.units[{ui}].target: must be a relative repo path or `path#Symbol`")
+                            if u.get("role") is not None and _text(u.get("role"), 120) is None:
+                                errors.append(f"{where}.code.units[{ui}].role: must be ≤ 120 chars")
+                            for side in ("in", "out"):
+                                io = u.get(side)
+                                if io is not None and not isinstance(io, list) and _text(io, 300) is None:
+                                    errors.append(f"{where}.code.units[{ui}].{side}: must be ≤ 300 chars or a list of boxes")
+                            fl = u.get("focus_line")
+                            if fl is not None and (
+                                not isinstance(fl, list) or len(fl) != 2
+                                or any(not isinstance(x, int) or isinstance(x, bool) for x in fl)
+                                or fl[0] < 1 or fl[1] < fl[0] or fl[1] > 200_000
+                            ):
+                                errors.append(f"{where}.code.units[{ui}].focus_line: must be `[start_line, end_line]`")
+        changes = any(step.get(k) for k in ("show", "hide", "focus", "move", "text", "sub", "value", "tone", "size", "rows", "badge", "active_edges", "code"))
         if not changes and not (isinstance(detail, str) and detail.strip()):
             errors.append(f"{where}: a step must change something or explain something, or the click is pointless")
     return errors

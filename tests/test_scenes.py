@@ -137,7 +137,7 @@ def test_pack_carries_the_scene_as_data(tmp_path):
     html = (tmp_path / "out" / "index.html").read_text("utf-8")
     assert 'id="atlas-media-registry"' in html and '"kind":"scene"' in html
     assert "data:image/" not in html.split('id="atlas-media-registry"')[1].split("</script>")[0]
-    assert len(html) < 90_000           # the inlined kit dominates a one-page card
+    assert len(html) < 105_000          # the inlined kit dominates a one-page card
 
 
 def test_packed_kit_keeps_scene_input_and_bar_label_guards(tmp_path):
@@ -467,3 +467,40 @@ def test_browser_geometry_audit_catches_real_overlap_and_passes_clean_scene(tmp_
     bake_card(bad_dir)
     errs, _ = audit_card_browser(bad_dir)
     assert any("overlap" in e for e in errs), f"expected overlap error, got: {errs}"
+
+
+def test_step_code_spotlight_normalizes_and_validates(tmp_path):
+    scene = normalize_scene({
+        "layout": "flow",
+        "nodes": [
+            {"id": "a", "kind": "box", "text": "入口"},
+            {"id": "b", "kind": "box", "text": "引擎"},
+        ],
+        "edges": [{"from": "a", "to": "b", "label": "调度"}],
+        "steps": [
+            {
+                "title": "1. 入口启动",
+                "detail": "你看左边入口启动引擎。",
+                "focus": ["a"],
+                "code": {"target": "atlas://src/run.py#Runner.run:42-68", "note": "这里启动主循环。"},
+            },
+            {
+                "title": "2. 背压判断",
+                "detail": "你看右边引擎检查队列容量。",
+                "focus": ["a", "b"],
+                "active_edges": [["a", "b"]],
+                "code": {"file": "src/engine.py", "lines": [[10, 20], [55, 62]], "why": "两段关键刹车逻辑。"},
+            },
+        ],
+    })
+    assert validate_scene(scene) == []
+    assert scene["steps"][0]["code"] == {
+        "target": "src/run.py#Runner.run",
+        "ranges": [[42, 68]],
+        "note": "这里启动主循环。",
+    }
+    assert scene["steps"][1]["code"] == {
+        "target": "src/engine.py",
+        "ranges": [[10, 20], [55, 62]],
+        "note": "两段关键刹车逻辑。",
+    }
