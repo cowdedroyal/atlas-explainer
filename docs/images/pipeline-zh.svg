@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 200" width="1120" height="200" role="img" aria-label="atlas-explainer 构建链路：编写卡稿、烘焙媒体、静态安全闸门、内联 CSP 打包、Code Atlas 沙箱播放">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <style>
+    .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .title { font-size: 14.5px; font-weight: 700; fill: #f8fafc; }
+    .sub { font-size: 12px; fill: #94a3b8; }
+    .tag { font-size: 11px; font-weight: 700; }
+    .card { fill: #131c31; stroke-width: 1.5; }
+  </style>
+
+  <rect x="0.75" y="0.75" width="1118.5" height="198.5" rx="14" fill="url(#bg)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- 1. 编写卡稿 -->
+  <g transform="translate(24, 36)">
+    <rect width="194" height="128" rx="10" class="card" stroke="#475569"/>
+    <text x="14" y="28" class="font tag" fill="#94a3b8">1. 编写素材</text>
+    <text x="14" y="54" class="mono title">card.yaml + HTML</text>
+    <text x="14" y="78" class="font sub">活体场景 YAML</text>
+    <text x="14" y="98" class="font sub">Vega-Lite 规格与帧图</text>
+  </g>
+  <path d="M 218 100 L 244 100" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- 2. 媒体烘焙 -->
+  <g transform="translate(248, 36)">
+    <rect width="194" height="128" rx="10" class="card" stroke="#38bdf8"/>
+    <text x="14" y="28" class="font tag" fill="#7dd3fc">2. 媒体烘焙</text>
+    <text x="14" y="54" class="mono title">media.py</text>
+    <text x="14" y="78" class="font sub">编译场景 JSON 清单</text>
+    <text x="14" y="98" class="font sub">明暗双主题 SVG 与雪碧图</text>
+  </g>
+  <path d="M 442 100 L 468 100" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- 3. 安全闸门 -->
+  <g transform="translate(472, 36)">
+    <rect width="194" height="128" rx="10" class="card" stroke="#f59e0b"/>
+    <text x="14" y="28" class="font tag" fill="#fcd34d">3. 安全闸门</text>
+    <text x="14" y="54" class="mono title">pack.lint_card</text>
+    <text x="14" y="78" class="font sub">零外链 · 禁作者脚本</text>
+    <text x="14" y="98" class="font sub">120 KB 正文体积上限</text>
+  </g>
+  <path d="M 666 100 L 692 100" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- 4. 单页打包 -->
+  <g transform="translate(696, 36)">
+    <rect width="194" height="128" rx="10" class="card" stroke="#a78bfa"/>
+    <text x="14" y="28" class="font tag" fill="#c4b5fd">4. 离线打包</text>
+    <text x="14" y="54" class="mono title">pack.pack_html</text>
+    <text x="14" y="78" class="font sub">内联组件套件与媒体表</text>
+    <text x="14" y="98" class="font sub">按脚本哈希签发 CSP</text>
+  </g>
+  <path d="M 890 100 L 916 100" fill="none" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- 5. 沙箱播放 -->
+  <g transform="translate(920, 36)">
+    <rect width="176" height="128" rx="10" class="card" stroke="#34d399"/>
+    <text x="14" y="28" class="font tag" fill="#6ee7b7">5. 沙箱呈现</text>
+    <text x="14" y="54" class="font title">Code Atlas 阅读层</text>
+    <text x="14" y="78" class="font sub">隔离 iframe 零联网</text>
+    <text x="14" y="98" class="font sub">postMessage 双向同步</text>
+  </g>
+</svg>

@@ -45,17 +45,9 @@
 
 ## 一张讲解卡如何变成离线安全单页
 
-```mermaid
-%%{init: {"flowchart": {"htmlLabels": false, "padding": 20}}}%%
-flowchart LR
-  Src["card.yaml + HTML<br/>场景与图表源码"]
-  Bake["bake<br/>烘焙 SVG 与雪碧图"]
-  Lint["lint<br/>零外链与体积门禁"]
-  Pack["pack<br/>内联套件与 CSP"]
-  Host["Code Atlas 阅读层<br/>沙箱 Iframe 播放"]
-
-  Src --> Bake --> Lint --> Pack --> Host
-```
+<p align="center">
+  <img src="docs/images/pipeline-zh.svg" alt="atlas-explainer 构建链路：编写卡稿、烘焙媒体、静态安全闸门、内联 CSP 打包、Code Atlas 沙箱播放" width="100%" />
+</p>
 
 每张 **讲解卡** 都是 `.codemap/explainers/<id>/` 下的一个紧凑目录：
 
